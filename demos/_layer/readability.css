@@ -1,0 +1,319 @@
+/* =============================================================
+   作品集可读性与交互增强层
+   -------------------------------------------------------------
+   目的：在不改动 Vite 压缩产物的前提下，补齐两件事
+   1) 首屏文字在泳池背景上的可读性（原对比度 1.09–1.41:1）
+   2) 可上手交互 demo 的首页入口
+
+   用法：由各路由 index.html 在 </body> 前引入。
+   原则：只做加法，不覆盖原有布局与动效。
+   ============================================================= */
+
+/* -------- 1. 首屏文字可读性 --------
+   原实现用浅蓝投影 #b8ecf044 试图把深色字从蓝底上「托起来」，
+   但在蓝色砖块上等于没有对比。改为真正的底板方案：
+   半透明纸色底 + 轻微模糊，让字始终读得清，同时不遮住水波。 */
+
+.pool-greeting {
+  /* 文字底板：纸色半透明，模拟水面反光的一片亮区 */
+  background: radial-gradient(
+    ellipse at center,
+    rgba(246, 243, 235, 0.92) 0%,
+    rgba(246, 243, 235, 0.86) 45%,
+    rgba(246, 243, 235, 0.55) 70%,
+    rgba(246, 243, 235, 0) 100%
+  );
+  padding: 34px 44px 30px;
+  border-radius: 6px;
+  /* 原来那个几乎无效的浅蓝投影换成中性暗投影，把字和背景分层 */
+  text-shadow: none;
+  color: var(--ink, #16191a);
+  /* 底板只在视觉上起作用，不拦截鼠标，不挡住泳池拖拽 */
+  pointer-events: none;
+}
+
+.pool-greeting h1 {
+  color: var(--ink, #16191a);
+}
+
+.pool-greeting .pool-position {
+  color: var(--pool-deep, #174f57);
+}
+
+/* 文字链接：给独立的小底片，保证 4.5:1 以上 */
+.pool-greeting .pool-text-links a,
+.pool-text-links a {
+  color: var(--pool-deep, #174f57);
+  background: rgba(246, 243, 235, 0.9);
+  padding: 4px 12px;
+  border-radius: 3px;
+  text-decoration-color: currentColor;
+}
+
+.pool-text-links a:hover,
+.pool-text-links a:focus-visible {
+  background: var(--pool-deep, #174f57);
+  color: #f6f3eb;
+}
+
+/* 页面底部那行提示原先是极淡的字，一并提到可读 */
+.home-pool figcaption,
+.pool-hint {
+  color: #f6f3eb;
+  text-shadow: 0 1px 6px rgba(16, 30, 34, 0.75);
+}
+
+/* -------- 1b. 顶部导航 --------
+   原样式 body:has(.home-page) .site-nav 用的是 #f6f3ebb8（alpha 0.72），
+   泳池的蓝会透过 28%，导航文字实测只有 1.49:1。
+   这里必须用同等权重覆盖（否则被原规则盖掉），把 alpha 提到 0.97，
+   并去掉那层 blur —— 模糊会让字边缘发虚，对读小字反而更糟。 */
+
+body:has(.home-page) .site-nav,
+body:has(.inner-page) .site-nav,
+.site-nav {
+  background: rgba(246, 243, 235, 0.97);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-bottom: 1px solid var(--line, rgba(22, 25, 26, 0.17));
+  padding-bottom: 0;
+}
+
+body:has(.home-page) .site-nav .brand-name,
+.site-nav .brand-name {
+  color: var(--ink, #16191a);
+}
+
+body:has(.home-page) .site-nav .brand-latin,
+.site-nav .brand-latin {
+  color: #4c5657;
+}
+
+body:has(.home-page) .site-nav .nav-link,
+body:has(.home-page) .site-nav .nav-mail,
+body:has(.inner-page) .site-nav .nav-link,
+.site-nav .nav-link,
+.site-nav .nav-mail {
+  color: var(--pool-deep, #174f57);
+  font-weight: 500;
+}
+
+body:has(.home-page) .site-nav .nav-link:hover,
+body:has(.inner-page) .site-nav .nav-link:hover,
+.site-nav .nav-link:hover,
+.site-nav .nav-mail:hover {
+  color: var(--terra, #c4572e);
+}
+
+/* 当前所在页的导航项 */
+.site-nav .nav-link[aria-current="page"],
+.site-nav .nav-link.is-active {
+  color: var(--ink, #16191a);
+  font-weight: 700;
+}
+
+/* 首屏四个图片标签（About / Workflows / Cockpit / Video Studio 等） */
+.shore-cap,
+.home-pool .shore-cap {
+  color: #174f57;
+  background: rgba(246, 243, 235, 0.9);
+  padding: 2px 9px;
+  border-radius: 2px;
+  display: inline-block;
+}
+
+/* 泳池场景里那圈漂浮标签：About / Workflows / Cockpit / Video Studio / Collab / Campus
+   原本是深蓝 #103e61 且背景全透明，压在水面上几乎读不出。
+   给每个标签补一小块纸色底片，保留漂浮定位不动。 */
+.toy-link {
+  color: #174f57 !important;
+  background: rgba(246, 243, 235, 0.92);
+  padding: 3px 10px;
+  border-radius: 3px;
+  font-weight: 600;
+  box-shadow: 0 2px 10px rgba(16, 30, 34, 0.18);
+  transition: background 0.2s, color 0.2s, transform 0.2s;
+}
+
+.toy-link:hover,
+.toy-link:focus-visible {
+  background: #174f57;
+  color: #f6f3eb !important;
+}
+
+/* 「全屏泳池」这类角落的小按钮，同样需要底片 */
+.home-pool button,
+.toy-pool-hero button {
+  color: #174f57;
+}
+
+/* -------- 2. 首页可上手项目入口 --------
+   放在首屏之后、项目列表之前，一眼能看到「有东西可以点」。 */
+
+.demo-entry {
+  max-width: var(--maxw, 1280px);
+  margin: 0 auto;
+  padding: clamp(28px, 4vw, 52px) var(--pad, 5.2vw);
+}
+
+.demo-entry__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--line, rgba(22, 25, 26, 0.17));
+  padding-bottom: 14px;
+}
+
+.demo-entry__title {
+  font-family: var(--serif, "Noto Serif SC", serif);
+  font-size: clamp(20px, 2.4vw, 27px);
+  font-weight: 700;
+  margin: 0;
+  color: var(--ink, #16191a);
+}
+
+.demo-entry__note {
+  font-size: 13.5px;
+  color: var(--pool-muted, #4c5657);
+  margin: 0;
+}
+
+.demo-entry__note b {
+  color: var(--terra, #c4572e);
+  font-weight: 700;
+}
+
+.demo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(268px, 1fr));
+  gap: 16px;
+}
+
+.demo-card {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 20px 20px 18px;
+  background: #fbfaf5;
+  border: 1px solid var(--line, rgba(22, 25, 26, 0.17));
+  border-radius: 4px;
+  text-decoration: none;
+  color: inherit;
+  transition: transform 0.22s var(--ease, cubic-bezier(0.22, 0.61, 0.36, 1)),
+    border-color 0.22s, box-shadow 0.22s;
+}
+
+.demo-card:hover,
+.demo-card:focus-visible {
+  transform: translateY(-3px);
+  border-color: var(--pool, #1f6f7a);
+  box-shadow: var(--shadow-card, 0 12px 28px rgba(22, 25, 26, 0.06));
+}
+
+.demo-card__kicker {
+  font-family: var(--latin, sans-serif);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--pool, #1f6f7a);
+  font-weight: 700;
+}
+
+.demo-card__name {
+  font-family: var(--serif, "Noto Serif SC", serif);
+  font-size: 17.5px;
+  font-weight: 700;
+  line-height: 1.45;
+  margin: 0;
+  color: var(--ink, #16191a);
+}
+
+.demo-card__desc {
+  font-size: 13.5px;
+  line-height: 1.68;
+  color: var(--pool-muted, #4c5657);
+  margin: 0;
+  flex: 1;
+}
+
+.demo-card__meta {
+  font-size: 12px;
+  color: #5d6466;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line, rgba(22, 25, 26, 0.17));
+}
+
+.demo-card__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--pool, #1f6f7a);
+  flex: none;
+}
+
+.demo-card__dot--proto {
+  background: var(--terra, #c4572e);
+}
+
+.demo-card__go {
+  margin-left: auto;
+  color: var(--pool, #1f6f7a);
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .pool-greeting {
+    padding: 22px 18px 18px;
+    width: 92%;
+  }
+
+  .demo-entry {
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .demo-card {
+    transition: none;
+  }
+}
+
+/* 追加到可读性样式表末尾：可上手项目浮动入口 */
+.demo-fab{
+  position:fixed; left:22px; bottom:22px; z-index:60;
+  display:inline-flex; align-items:center; gap:9px;
+  padding:10px 15px 10px 13px;
+  background:rgba(246,243,235,.96);
+  border:1px solid rgba(31,111,122,.42); border-radius:999px;
+  box-shadow:0 6px 22px rgba(22,25,26,.16);
+  text-decoration:none; color:#174f57;
+  font:600 13px/1.2 "Noto Serif SC","Songti SC",serif;
+  backdrop-filter:blur(8px);
+  transition:transform .2s cubic-bezier(.22,.61,.36,1),box-shadow .2s,border-color .2s;
+}
+.demo-fab:hover,.demo-fab:focus-visible{
+  transform:translateY(-2px); border-color:#1f6f7a;
+  box-shadow:0 10px 28px rgba(22,25,26,.22);
+}
+.demo-fab__dot{
+  width:7px;height:7px;border-radius:50%;background:#1f6f7a;flex:none;
+  box-shadow:0 0 0 3px rgba(31,111,122,.18);
+  animation:demo-fab-pulse 2.4s ease-in-out infinite;
+}
+@keyframes demo-fab-pulse{0%,100%{opacity:.45}50%{opacity:1}}
+.demo-fab__txt em{font-style:normal;color:#c4572e;margin-left:5px}
+.demo-fab__arrow{font-size:13px;opacity:.8}
+@media(max-width:640px){
+  .demo-fab{left:14px;bottom:14px;padding:9px 13px;font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){
+  .demo-fab{transition:none}
+  .demo-fab__dot{animation:none}
+}

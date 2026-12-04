@@ -10,6 +10,8 @@
     <link rel="preload" href="/fonts/noto-serif-sc-700.woff2" as="font" type="font/woff2" crossorigin />
     <script type="module" crossorigin src="/assets/index-QlN2cRrJ.js"></script>
     <link rel="stylesheet" crossorigin href="/assets/index-658VwTea.css">
+    <!-- portfolio-layer:css -->
+    <link rel="stylesheet" href="/demos/_layer/readability.css" />
   </head>
   <body>
     <div id="root"></div>
@@ -23,5 +25,28 @@
       }, { once: true });
     </script>
 
+  <!-- portfolio-layer:demos -->
+    <script>
+      /* 「可上手项目」入口 —— 追加在 #root 之外，不参与 React 渲染 */
+      (function () {
+        function mount() {
+          if (document.querySelector('.demo-fab')) return;
+          var a = document.createElement('a');
+          a.className = 'demo-fab';
+          a.href = '/demos/';
+          a.setAttribute('aria-label', '打开可上手项目：三件可在线操作的原型');
+          a.innerHTML =
+            '<span class="demo-fab__dot"></span>' +
+            '<span class="demo-fab__txt">3 件原型<em>可上手点</em></span>' +
+            '<span class="demo-fab__arrow">&#8599;</span>';
+          document.body.appendChild(a);
+        }
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', mount, { once: true });
+        } else {
+          mount();
+        }
+      })();
+    </script>
   </body>
 </html>

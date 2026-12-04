@@ -1,0 +1,566 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#f2f0ea" />
+<title>可上手项目｜廖嘉怡 · 产品作品集</title>
+<meta name="description" content="廖嘉怡作品集里可以直接点开操作的原型：映序视频编排工作台、多助手协作人工门机制、泳池交互视觉。不用注册，打开即点。" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="可上手项目｜廖嘉怡 · 产品作品集" />
+<meta property="og:description" content="三件可以直接点开操作的原型：视频编排工作台、多助手协作人工门、泳池交互视觉。" />
+<meta property="og:url" content="https://liaoj9200-stack.github.io/demos/" />
+<meta name="twitter:card" content="summary_large_image" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<style>
+:root{
+  --paper:#f2f0ea; --paper-2:#fbfaf5; --ink:#16191a; --ink-2:#3c4345;
+  --muted:#4c5657; --pool:#1f6f7a; --pool-deep:#174f57; --terra:#c4572e;
+  --line:rgba(22,25,26,.17); --line-soft:rgba(22,25,26,.09);
+  --serif:"Noto Serif SC","Songti SC","STSong",serif;
+  --latin:"Funnel Display","Helvetica Neue",Arial,sans-serif;
+  --ease:cubic-bezier(.22,.61,.36,1);
+  --pad:clamp(18px,4vw,56px);
+  --nav-h:60px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  background:var(--paper); color:var(--ink);
+  font:15px/1.7 var(--serif);
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+::selection{background:rgba(31,111,122,.2)}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+img{display:block;max-width:100%}
+
+/* ---------- 顶部条 ---------- */
+.bar{
+  position:sticky; top:0; z-index:50; height:var(--nav-h);
+  display:flex; align-items:center; gap:16px;
+  padding:0 var(--pad);
+  background:rgba(242,240,234,.94);
+  border-bottom:1px solid var(--line);
+  backdrop-filter:blur(10px);
+}
+.bar__back{
+  display:inline-flex; align-items:center; gap:7px;
+  font-size:13.5px; color:var(--pool-deep); font-weight:600;
+  min-height:40px; padding:0 4px;
+}
+.bar__back i{
+  width:7px;height:7px;border-left:1.6px solid currentColor;
+  border-bottom:1.6px solid currentColor;transform:rotate(45deg);flex:none;
+}
+.bar__back:hover{color:var(--terra)}
+.bar__crumb{
+  font-family:var(--latin); font-size:12px; letter-spacing:.12em;
+  text-transform:uppercase; color:var(--muted);
+}
+.bar__crumb b{color:var(--ink)}
+.bar__hint{
+  margin-left:auto; display:inline-flex; align-items:center; gap:7px;
+  font-size:12.5px; color:var(--pool-deep);
+  border:1px solid rgba(31,111,122,.34); border-radius:999px;
+  padding:5px 13px; background:rgba(31,111,122,.06);
+}
+.bar__hint i{width:6px;height:6px;border-radius:50%;background:var(--pool);flex:none}
+@media(max-width:760px){ .bar__crumb,.bar__hint{display:none} }
+
+/* ---------- 页头 ---------- */
+.head{
+  max-width:1320px; margin:0 auto; padding:clamp(30px,4.4vw,58px) var(--pad) clamp(20px,2.6vw,32px);
+}
+.head__eyebrow{
+  font-family:var(--latin); font-size:11.5px; letter-spacing:.18em;
+  text-transform:uppercase; color:var(--pool); font-weight:700; margin-bottom:12px;
+}
+.head h1{
+  font-size:clamp(27px,3.6vw,42px); font-weight:700; line-height:1.28;
+  letter-spacing:-.01em; margin-bottom:14px;
+}
+.head__lede{
+  font-size:clamp(14.5px,1.5vw,16.5px); line-height:1.82;
+  color:var(--ink-2); max-width:74ch;
+}
+.head__lede b{color:var(--terra);font-weight:700}
+
+/* ---------- 主布局 ---------- */
+.wrap{
+  max-width:1320px; margin:0 auto;
+  padding:0 var(--pad) clamp(46px,6vw,86px);
+  display:grid; grid-template-columns:minmax(0,1fr) 366px; gap:clamp(18px,2.4vw,34px);
+  align-items:start;
+}
+@media(max-width:1080px){ .wrap{grid-template-columns:1fr} }
+
+/* ---------- 播放器 ---------- */
+.player{
+  position:relative; border:1px solid var(--line); border-radius:5px;
+  overflow:hidden; background:#0e1a1c;
+  box-shadow:0 18px 44px rgba(22,25,26,.13);
+  aspect-ratio:16/10;
+}
+.player.is-phone{ aspect-ratio:9/17; max-width:430px; margin:0 auto }
+.player iframe{
+  position:absolute; inset:0; width:100%; height:100%; border:0;
+  background:#fff; opacity:0; transition:opacity .4s var(--ease);
+}
+.player.is-ready iframe{ opacity:1 }
+.player__poster{
+  position:absolute; inset:0; width:100%; height:100%; object-fit:cover;
+  object-position:top center; z-index:2; transition:opacity .45s var(--ease);
+}
+.player.is-ready .player__poster{opacity:0;pointer-events:none}
+.player__veil{
+  position:absolute; inset:0; z-index:3; display:flex;
+  flex-direction:column; align-items:center; justify-content:center; gap:14px;
+  background:linear-gradient(160deg,#132a2c,#0b1517 70%);
+  color:#e8f0ee; transition:opacity .45s var(--ease);
+}
+.player.is-ready .player__veil{opacity:0;pointer-events:none}
+.player__veil p{font-size:13px;letter-spacing:.04em;opacity:.82}
+.player__veil b{font-size:15px;font-weight:600;letter-spacing:.02em}
+.spin{
+  width:26px;height:26px;border-radius:50%;
+  border:2px solid rgba(232,240,238,.22); border-top-color:#7ed0c8;
+  animation:spin .8s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.player__addr{
+  position:absolute; left:0; right:0; bottom:0; z-index:4;
+  display:flex; align-items:center; gap:10px;
+  padding:9px 13px; font-family:var(--latin); font-size:11px;
+  color:#cfdcd9; background:linear-gradient(to top,rgba(8,17,19,.94),rgba(8,17,19,0));
+  letter-spacing:.03em;
+}
+.player__addr .live{
+  display:inline-flex;align-items:center;gap:5px;
+  color:#8fd8cf; font-weight:600;
+}
+.player__addr .live i{
+  width:5px;height:5px;border-radius:50%;background:#8fd8cf;
+  animation:breathe 2s ease-in-out infinite;
+}
+@keyframes breathe{0%,100%{opacity:.35}50%{opacity:1}}
+.player__addr button{
+  margin-left:auto; color:#cfdcd9; font-size:11px;
+  border:1px solid rgba(207,220,217,.4); border-radius:3px;
+  padding:3px 9px; min-height:26px;
+}
+.player__addr button:hover{background:rgba(207,220,217,.16)}
+
+/* 手机上的提示条：桌面应用内嵌会很小，明确给一个全屏入口 */
+.player__mhint{
+  display:none; align-items:center; gap:10px; margin-top:9px;
+  font-size:12px; color:var(--muted); line-height:1.55;
+}
+.player__mhint button{
+  margin-left:auto; flex:none; font-size:12px; font-weight:600;
+  color:var(--pool-deep); border:1px solid rgba(31,111,122,.4);
+  border-radius:3px; padding:6px 11px; min-height:34px;
+  background:rgba(31,111,122,.06);
+}
+@media(max-width:820px){
+  .player__mhint{display:flex}
+  /* 手机上给播放器更高比例，避免桌面界面被压成一条 */
+  .player{aspect-ratio:4/3}
+}
+
+/* 无独立应用时的「跳去现场」卡片 */
+.player__open{
+  position:absolute; inset:0; z-index:5;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:10px; padding:30px 26px 46px; text-align:center; text-decoration:none;
+  background:linear-gradient(155deg,#14343a,#0c1a1d 72%);
+  color:#eef4f2;
+}
+.player__open[hidden]{display:none}
+.player__open-label{
+  font-size:10.5px; letter-spacing:.2em; text-transform:uppercase;
+  color:#7ec9c1; font-weight:700; line-height:1.5;
+}
+.player__open strong{
+  font-family:var(--serif); font-size:clamp(19px,2.3vw,25px);
+  font-weight:700; color:#fff; text-decoration:underline;
+  text-underline-offset:7px; text-decoration-thickness:1px;
+  text-decoration-color:rgba(126,201,193,.6); line-height:1.4;
+}
+.player__open small{
+  font-size:12.5px; color:#a9c2c0; max-width:36ch; line-height:1.7;
+}
+.player__open:hover strong{text-decoration-color:#7ec9c1}
+
+/* 手机窄屏下，跳转卡片内容收紧，避免压到底部地址条 */
+@media(max-width:640px){
+  .player__open{gap:8px;padding:20px 16px 40px}
+  .player__open small{font-size:11.5px;max-width:28ch}
+}
+
+/* ---------- 播放器下方信息 ---------- */
+.meta{padding-top:22px}
+.meta__name{
+  font-size:clamp(20px,2.3vw,27px); font-weight:700; line-height:1.35; margin-bottom:8px;
+}
+.meta__sub{font-size:14px;line-height:1.72;color:var(--muted);margin-bottom:20px}
+.nums{display:flex;gap:clamp(20px,3.2vw,44px);flex-wrap:wrap;padding:16px 0 18px;border-block:1px solid var(--line-soft)}
+.nums__i b{
+  display:block; font-family:var(--latin); font-size:clamp(21px,2.4vw,28px);
+  font-weight:700; line-height:1.1; color:var(--pool-deep); letter-spacing:-.02em;
+}
+.nums__i span{font-size:12px;color:var(--muted);display:block;margin-top:4px;line-height:1.5}
+
+.sec{padding-top:26px}
+.sec h2{
+  font-size:12px; font-family:var(--latin); letter-spacing:.16em;
+  text-transform:uppercase; color:var(--pool); font-weight:700; margin-bottom:14px;
+}
+.dec{list-style:none;display:grid;gap:13px}
+.dec li{
+  font-size:14px; line-height:1.84; color:var(--ink-2);
+  padding-left:15px; position:relative;
+}
+.dec li::before{
+  content:""; position:absolute; left:0; top:9px; width:5px; height:5px;
+  border-radius:50%; background:var(--pool); opacity:.5;
+}
+.dec li b{color:var(--ink);font-weight:700}
+
+/* ---------- 右侧栏 ---------- */
+.side{display:grid;gap:16px;position:sticky;top:calc(var(--nav-h) + 14px)}
+@media(max-width:1080px){ .side{position:static} }
+.panel{
+  border:1px solid var(--line); border-radius:5px; background:var(--paper-2);
+  padding:18px 19px 20px;
+}
+.panel h2{
+  font-size:11.5px; font-family:var(--latin); letter-spacing:.15em;
+  text-transform:uppercase; color:var(--pool-deep); font-weight:700; margin-bottom:13px;
+}
+.guide{list-style:none;counter-reset:g;display:grid;gap:11px}
+.guide li{
+  counter-increment:g; position:relative; padding-left:29px;
+  font-size:13px; line-height:1.72; color:var(--ink-2); cursor:pointer;
+  border-radius:3px; transition:background .18s;
+}
+.guide li:hover{background:rgba(31,111,122,.06)}
+.guide li::before{
+  content:counter(g,decimal-leading-zero);
+  position:absolute; left:0; top:1px;
+  width:21px; height:21px; border-radius:50%;
+  display:grid; place-items:center;
+  font-family:var(--latin); font-size:10px; font-weight:700;
+  color:var(--pool-deep); background:rgba(31,111,122,.11);
+}
+.guide li b{display:block;color:var(--ink);font-weight:700;margin-bottom:2px;font-size:13.5px}
+.guide li span{color:var(--muted)}
+
+.switch{list-style:none;display:grid;gap:7px}
+.switch button{
+  width:100%; text-align:left; display:flex; align-items:center; gap:10px;
+  padding:9px 11px; border-radius:3px; border:1px solid transparent;
+  transition:background .18s,border-color .18s;
+}
+.switch button:hover{background:rgba(31,111,122,.07);border-color:rgba(31,111,122,.22)}
+.switch button[aria-current="true"]{
+  background:rgba(31,111,122,.1); border-color:rgba(31,111,122,.36);
+}
+.switch b{font-size:13.5px;font-weight:700;display:block;line-height:1.4}
+.switch small{font-size:11.5px;color:var(--muted);display:block;line-height:1.45;margin-top:1px}
+.switch em{
+  font-family:var(--latin); font-style:normal; font-size:10.5px; font-weight:700;
+  color:var(--pool-deep); background:rgba(31,111,122,.12);
+  border-radius:2px; padding:2px 5px; margin-left:auto; flex:none;
+}
+.switch em.proto{color:#8a3d1f;background:rgba(196,87,46,.13)}
+
+.bound{
+  font-size:12px; line-height:1.75; color:var(--muted);
+  border-top:1px dashed var(--line); padding-top:12px; margin-top:12px;
+}
+.bound b{color:var(--terra);font-weight:700}
+
+/* ---------- 页脚 ---------- */
+.foot{
+  max-width:1320px;margin:0 auto;padding:0 var(--pad) 46px;
+  font-size:12.5px;color:var(--muted);
+  display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  border-top:1px solid var(--line);padding-top:18px;
+}
+.foot a{color:var(--pool-deep);border-bottom:1px solid rgba(31,111,122,.3)}
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <a class="bar__back" href="/work"><i></i>回到作品集</a>
+  <span class="bar__crumb">作品 / <b>可上手项目</b></span>
+  <span class="bar__hint"><i></i>真实可点 · 不用注册</span>
+</header>
+
+<div class="head">
+  <p class="head__eyebrow">Hands-on / 3 prototypes</p>
+  <h1>不用我解释，你自己点。</h1>
+  <p class="head__lede">
+    这三件都是<strong>在浏览器里能直接操作</strong>的原型，不是截图。左边是运行中的应用，右边是建议的上手路线——
+    <b>从 01 开始按顺序点</b>，大概两分钟就能看完一个完整流程。用的都是虚构素材，不会碰到任何真实数据。
+  </p>
+</div>
+
+<main class="wrap">
+  <div>
+    <div class="player" id="player">
+      <iframe id="frame" title="项目原型" src="about:blank" loading="lazy"></iframe>
+      <img class="player__poster" id="poster" alt="" />
+      <div class="player__veil" id="veil">
+        <div class="spin"></div>
+        <b>正在拉起原型</b>
+        <p>首次打开需要几秒</p>
+      </div>
+      <div class="player__addr">
+        <span id="addr">/demos/</span>
+        <span class="live"><i></i>实时可点</span>
+        <button id="fs" type="button">全屏</button>
+      </div>
+      <!-- 当项目没有独立应用外壳时，用这张卡片代替 iframe -->
+      <a class="player__open" id="openLive" href="#" hidden>
+        <span class="player__open-label">这一件在首屏里</span>
+        <strong>跳去现场体验 ↗</strong>
+        <small>可交互水面占据整个第一屏，内嵌会丢效果，建议直接打开</small>
+      </a>
+    </div>
+
+    <div class="player__mhint" id="mhint">
+      <span>桌面应用在手机上显示较小</span>
+      <button id="fs2" type="button">全屏查看</button>
+    </div>
+
+    <div class="meta">
+      <h2 class="meta__name" id="name">—</h2>
+      <p class="meta__sub" id="sub">—</p>
+      <div class="nums" id="nums"></div>
+
+      <section class="sec">
+        <h2>判断与做法</h2>
+        <ul class="dec" id="dec"></ul>
+      </section>
+    </div>
+  </div>
+
+  <aside class="side">
+    <section class="panel">
+      <h2>上手路线 · 从上往下点</h2>
+      <ol class="guide" id="guide"></ol>
+    </section>
+
+    <section class="panel">
+      <h2>换一件看</h2>
+      <ul class="switch" id="switch"></ul>
+      <p class="bound">
+        <b>关于边界：</b>映序与协作机制是前端交互原型，数据为本地示例，不含真实后端；
+        泳池是可交互的视觉素材研究。三件都不代表已上线的商业产品。
+      </p>
+    </section>
+  </aside>
+</main>
+
+<footer class="foot">
+  <span>廖嘉怡 · 产品作品集　|　原型为自主项目，素材均为示例或已脱敏</span>
+  <a href="/work">看全部项目 →</a>
+</footer>
+
+<script>
+const DATA = [
+  {
+    key: 'yingxu',
+    name: '映序 · 双路线视频编排工作台',
+    sub: '把「照着参考片重制」和「数字人口播混剪」收进同一个工作面：先排镜头、套模板，再出片。',
+    url: '/demos/yingxu/index.html',
+    poster: '/media/yingxu/yingxu-safe-workbench.png',
+    tag: '交互原型',
+    nums: [['2', '条制作路线共用一套编排'], ['4', '步从原片到成片检查'], ['0', '真实后端 · 全本地']],
+    guide: [
+      { t: '先选一条路线', d: '首页两张卡片：爆款参考重制 / 数字人口播混剪。默认已选后者，直接往下走。' },
+      { t: '加载示例项目', d: '点右上「加载示例项目」，标题、分镜、时间轴一次性铺好，不用自己录素材。' },
+      { t: '看语义分镜', d: '左栏「内容分镜」六段带时间码（00s–05s…），点任意一段，中间预览跟着跳。' },
+      { t: '调镜头设计', d: '右栏改「核心表达」「出场/进场秒数」，中间画面和时间轴会同步变。' },
+      { t: '导出创作方案', d: '点「导出创作方案」，拿到的是一份可继续加工的配置，不是渲染好的视频——这是我刻意留的边界。' }
+    ],
+    dec: [
+      '<b>为什么把编排和出片分开：</b>出片这一步依赖模型和算力，不稳定且是黑箱。让工作台只负责「镜头怎么排、模板怎么套」，把不确定性挡在产品边界外，交付物才可验证。',
+      '<b>两条路线为什么要共用一套编排：</b>参考重制和口播混剪表面是两种活，底层都是「分段 → 定时长 → 套观感」。合并成一套后，模板和分镜规则可以复用，用户换路线不用重新学。',
+      '<b>时间码为什么必须可见：</b>口播类内容的最大摩擦是「改一句要重排全片」。把每段的起止秒数摊在分镜栏里，改一句话只动一段，不用回头重来。',
+      '<b>现在的局限：</b>导出的是配置文件而非成片，也还没接过真实剪辑管线。这一步故意留白——先证明编排逻辑成立，再接渲染。'
+    ]
+  },
+  {
+    key: 'agents',
+    name: '多助手协作 · 人工门机制演示',
+    sub: '协作不是自动放行：明确谁负责、交付什么、必须在哪里停下来。四步走完一次带人工审核的交付。',
+    url: '/demos/agent-workflow/index.html',
+    poster: '/demos/agent-workflow/01-task-entry.png',
+    tag: '机制演示',
+    nums: [['4', '步：入口→分工→候选→审核'], ['3', '个角色责任分界'], ['1', '道人工门不可自动通过']],
+    guide: [
+      { t: '输入一个虚构任务', d: '左边文本框随便写一句，比如「为虚构活动准备30秒预告片方案」。' },
+      { t: '拆分工作包', d: '点「拆分工作包」，看统筹 / 执行 / 复核三个角色各自被写死了什么责任。' },
+      { t: '看候选交付', d: '执行方交的永远是「候选」，不是成品。页面上会明确标出还缺哪些资料。' },
+      { t: '进人工审核', d: '第四步是硬停止点：必须勾选确认，才能记录退回——而且记录退回不等于批准发布。' }
+    ],
+    dec: [
+      '<b>核心主张：</b>多智能体协作最容易出的事故不是「做错」，而是「没人拦」。所以我把人工门做成不可跳过的状态，任何一步「完成」都不自动解锁发布。',
+      '<b>为什么执行方只能交候选：</b>如果把「生成完成」等同于「可以发布」，审核就变成走过场。把候选和许可拆成两个字段，责任才落得下去。',
+      '<b>复核为什么不复用执行方的判断：</b>自审自批是最常见的失效模式。复核独立核对品牌规范、素材授权、效果证据与平台规则，不参考执行方的自评。',
+      '<b>边界写得很硬：</b>这个 demo 不发消息、不调 AI、不上传、不发布，全部本地处理。它演示的是责任分界，不是平台功能。'
+    ]
+  },
+  {
+    key: 'pool',
+    name: '泳池交互 · 站点视觉研究',
+    sub: '可交互的水面、拖拽变视角、实时反射——以及动效和可读性打架时，我最后怎么取舍。',
+    // 泳池是首页的一段真实交互，没有独立应用外壳，
+    // 直接内嵌 SPA 路由会把整个作品集装进 iframe，所以改为「跳去现场」。
+    url: null,
+    liveUrl: '/pool-study',
+    poster: '/media/pool-prototype-poster.jpg',
+    tag: '视觉研究',
+    nums: [['60', '帧水面实时渲染'], ['2', '层：水波 + 折射'], ['4.5', '对比度从 1.09 修到达标']],
+    guide: [
+      { t: '拖一下水面', d: '在首屏按住拖动，相机角度会变，水波和反射实时跟着算。' },
+      { t: '看文字怎么放', d: '标题和导航压在水的亮区上——这版把文字底板做成了水面反光，而不是盖一块白色方块。' },
+      { t: '留意克制的部分', d: '动效只在首屏，往下滚就停。没有全站飘动，因为动效越多，读内容越费劲。' }
+    ],
+    dec: [
+      '<b>这是一次视觉判断，不是炫技：</b>可交互水面很抓人，但它天然和「读字」冲突。第一版深色字直接压蓝底，实测对比度只有 1.09:1，几乎不可读——这个错误我留在了复盘里。',
+      '<b>修法：</b>不放弃动效，而是给文字补一块跟水光同色的半透明底板，让导航对比度回到 7.88:1、主标题 12.81:1，视觉上仍是「水在发光」。',
+      '<b>取舍：</b>动效只做首屏，且跟随「减少动态效果」的系统设置自动降级。好看是加分项，读得清是底线。'
+    ]
+  }
+];
+
+const $ = id => document.getElementById(id);
+const player = $('player'), frame = $('frame'), poster = $('poster'), veil = $('veil');
+
+let current = 0;
+let readyTimer = null;
+
+function renderSwitch() {
+  $('switch').innerHTML = DATA.map((p, i) => `
+    <li><button type="button" data-i="${i}" aria-current="${i === current}">
+      <span><b>${p.name.split(' · ')[0]}</b><small>${p.guide.length} 步上手</small></span>
+      <em class="${p.tag === '交互原型' ? '' : 'proto'}">${p.tag}</em>
+    </button></li>`).join('');
+  $('switch').querySelectorAll('button').forEach(b => {
+    b.addEventListener('click', () => {
+      load(+b.dataset.i);
+      // 切换后把播放器带回视野；不用 scrollIntoView('center')，
+      // 那样会把页头标题切掉，这里只保证播放器顶端落在导航条下方
+      const top = player.getBoundingClientRect().top + window.scrollY - 76;
+      if (window.scrollY > top) {
+        window.scrollTo({ top, behavior: 'smooth' });
+      }
+    });
+  });
+}
+
+function load(i) {
+  current = i;
+  const p = DATA[i];
+  const isEmbed = !!p.url;   // 有独立应用外壳才内嵌
+
+  $('name').textContent = p.name;
+  $('sub').textContent = p.sub;
+
+  $('nums').innerHTML = p.nums
+    .map(([n, l]) => `<div class="nums__i"><b>${n}</b><span>${l}</span></div>`).join('');
+
+  $('dec').innerHTML = p.dec.map(d => `<li>${d}</li>`).join('');
+
+  $('guide').innerHTML = p.guide
+    .map(g => `<li><b>${g.t}</b><span>${g.d}</span></li>`).join('');
+
+  // 地址条与「实时可点」标签按模式切换
+  const openLive = $('openLive');
+  const liveBadge = document.querySelector('.player__addr .live');
+  const fsBtn = $('fs');
+
+  if (!isEmbed) {
+    // —— 跳去现场模式：不进 iframe，避免把整个 SPA 装进来
+    $('addr').textContent = p.liveUrl + ' · 首屏交互';
+    openLive.href = p.liveUrl;
+    openLive.hidden = false;
+    player.classList.add('is-ready');
+    liveBadge.style.display = 'none';
+    fsBtn.style.display = 'none';
+    $('mhint').style.display = 'none';
+    frame.src = 'about:blank';
+    frame.onload = null;
+    clearTimeout(readyTimer);
+    renderSwitch();
+    history.replaceState(null, '', '#' + p.key);
+    return;
+  }
+
+  // —— 内嵌模式
+  openLive.hidden = true;
+  liveBadge.style.display = '';
+  fsBtn.style.display = '';
+  // 提示条交给 CSS 按屏宽决定是否显示
+  $('mhint').style.display = '';
+  $('addr').textContent = p.url.replace('/index.html', '/');
+
+  // 载入
+  player.classList.remove('is-ready');
+  player.classList.toggle('is-phone', !!p.phone);
+  poster.src = p.poster;
+  poster.alt = p.name + ' 界面';
+  frame.src = 'about:blank';
+
+  clearTimeout(readyTimer);
+  // 先让骨架渲染出来，再挂 iframe，避免白屏闪烁
+  requestAnimationFrame(() => {
+    frame.src = p.url;
+  });
+
+  frame.onload = () => {
+    // 等两帧，等应用自己画完首屏再撤遮罩
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      player.classList.add('is-ready');
+    }));
+  };
+
+  // 兜底：万一 load 事件因为跨文档没触发，5.5 秒后强制揭开
+  readyTimer = setTimeout(() => player.classList.add('is-ready'), 5500);
+
+  renderSwitch();
+  history.replaceState(null, '', '#' + p.key);
+}
+
+function goFullscreen() {
+  if (document.fullscreenElement) {
+    document.exitFullscreen();
+  } else if (player.requestFullscreen) {
+    player.requestFullscreen().catch(() => {});
+  }
+}
+
+$('fs').addEventListener('click', goFullscreen);
+$('fs2').addEventListener('click', goFullscreen);
+
+// 引导项点击 → 高亮提示，不强行操作 iframe（跨域限制，避免假装能点）
+$('guide').addEventListener('click', e => {
+  const li = e.target.closest('li');
+  if (!li) return;
+  $('guide').querySelectorAll('li').forEach(x => x.style.background = '');
+  li.style.background = 'rgba(31,111,122,.1)';
+});
+
+// 初始选择：支持 #hash 直达（兼容旧链接 #agent → #agents）
+const hashKey = location.hash.slice(1) === 'agent' ? 'agents' : location.hash.slice(1);
+const fromHash = DATA.findIndex(p => p.key === hashKey);
+load(fromHash >= 0 ? fromHash : 0);
+</script>
+</body>
+</html>
