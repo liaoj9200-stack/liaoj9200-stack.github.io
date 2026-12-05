@@ -5,11 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <meta name="theme-color" content="#f2f0ea" />
 <title>可上手项目｜廖嘉怡 · 产品作品集</title>
-<meta name="description" content="廖嘉怡作品集里可以直接点开操作的原型：映序视频编排工作台、多助手协作人工门机制、泳池交互视觉。不用注册，打开即点。" />
+<meta name="description" content="廖嘉怡作品集里可以直接点开操作的原型和工作流图：映序视频编排工作台、多助手协作人工门机制、客服 AI 与多 Agent 工作流逐步图、泳池交互视觉。不用注册，打开即点。" />
 <meta property="og:type" content="website" />
 <meta property="og:title" content="可上手项目｜廖嘉怡 · 产品作品集" />
-<meta property="og:description" content="三件可以直接点开操作的原型：视频编排工作台、多助手协作人工门、泳池交互视觉。" />
+<meta property="og:description" content="可直接点开操作的原型与可逐步走的工作流图：视频编排工作台、多助手协作人工门、两条真实链路、泳池交互视觉。" />
 <meta property="og:url" content="https://liaoj9200-stack.github.io/demos/" />
+<link rel="canonical" href="https://liaoj9200-stack.github.io/demos/" />
 <meta name="twitter:card" content="summary_large_image" />
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 <style>
@@ -301,10 +302,10 @@ img{display:block;max-width:100%}
 </header>
 
 <div class="head">
-  <p class="head__eyebrow">Hands-on / 3 prototypes</p>
+  <p class="head__eyebrow">Hands-on / 可直接上手</p>
   <h1>不用我解释，你自己点。</h1>
   <p class="head__lede">
-    这三件都是<strong>在浏览器里能直接操作</strong>的原型，不是截图。左边是运行中的应用，右边是建议的上手路线——
+    这里的每一样都在浏览器里能<strong>直接操作</strong>，不是截图。左边是运行中的应用，右边是建议的上手路线——
     <b>从 01 开始按顺序点</b>，大概两分钟就能看完一个完整流程。用的都是虚构素材，不会碰到任何真实数据。
   </p>
 </div>
@@ -360,7 +361,7 @@ img{display:block;max-width:100%}
       <ul class="switch" id="switch"></ul>
       <p class="bound">
         <b>关于边界：</b>映序与协作机制是前端交互原型，数据为本地示例，不含真实后端；
-        泳池是可交互的视觉素材研究。三件都不代表已上线的商业产品。
+        工作流图是两张可逐步走的真实链路；泳池是可交互的视觉素材研究。都不代表已上线的商业产品。
       </p>
     </section>
   </aside>
@@ -414,6 +415,28 @@ const DATA = [
       '<b>为什么执行方只能交候选：</b>如果把「生成完成」等同于「可以发布」，审核就变成走过场。把候选和许可拆成两个字段，责任才落得下去。',
       '<b>复核为什么不复用执行方的判断：</b>自审自批是最常见的失效模式。复核独立核对品牌规范、素材授权、效果证据与平台规则，不参考执行方的自评。',
       '<b>边界写得很硬：</b>这个 demo 不发消息、不调 AI、不上传、不发布，全部本地处理。它演示的是责任分界，不是平台功能。'
+    ]
+  },
+  {
+    key: 'flow',
+    name: '工作流逐步图 · 客服 AI 与多 Agent',
+    sub: '两条真实链路画成可逐步走的图：客服 AI 员工的权限红线与人工门，多 Agent 底座的分工与核验。',
+    url: '/demos/flow/index.html',
+    poster: '/demos/flow/poster-kf.png',
+    tag: '流程图',
+    nums: [['2', '条真实工作流'], ['11', '步可逐步走'], ['0', '图库依赖 · 手写 SVG']],
+    guide: [
+      { t: '先看第一张泳道图', d: '三条泳道分别是客户群、AI 员工、客服负责人。点「下一步」，每一步只有当前节点亮。' },
+      { t: '找分支条件在哪', d: '条件不写在图注里，写在线上：置信度 ≥ 0.7、低置信 / 客诉 / 退款、60s 未处理。' },
+      { t: '看人卡在哪一步', d: '人工门不在开头也不在结尾，在「能自动发吗」判不过之后——因为发群不可逆。' },
+      { t: '切到第二张', d: '点上方「多 Agent 底座 · Hermes」，看派活、只产候选、独立核验、退回重做怎么连。' },
+      { t: '点节点直接跳步', d: '不想按顺序走，直接点图上任意节点，右侧会显示那一步的输入、产出和失败兜底。' }
+    ],
+    dec: [
+      '<b>为什么不用流程图库：</b>Mermaid 运行时要 167 KB 且官方明确不支持动画；React Flow 那 60 KB 买的是拖拽编辑器，可作品集里的节点是死的。手写 SVG 首屏零 JS 也能读，动起来只靠一层薄 stepper。',
+      '<b>为什么客服画泳道、多 Agent 画拓扑：</b>客服案例的价值主张是「分层拦截 + 转人工」，谁接手比第几步更重要；多 Agent 的价值主张是「分工与委派」，所以是 Director 派活、Worker 只产候选、Review 独立核验。',
+      '<b>三条硬规则：</b>分支条件必须写在边上；失败路径必须存在且可走通；一个节点只做一件事。关掉动画之后这张图的信息量不会下降——不下降才说明动画不是装饰。',
+      '<b>边界：</b>这两张图讲的是判断顺序与责任分界。具体回复话术、知识库条目、各家客户的 SOP 不能公开；Hermes 是我自建的开发底座，没有对外发布。'
     ]
   },
   {

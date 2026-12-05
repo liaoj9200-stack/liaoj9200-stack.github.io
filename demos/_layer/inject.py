@@ -54,10 +54,10 @@ DEMO_ENTRY = MARK_JS + """
           var a = document.createElement('a');
           a.className = 'demo-fab';
           a.href = '/demos/';
-          a.setAttribute('aria-label', '打开可上手项目：三件可在线操作的原型');
+          a.setAttribute('aria-label', '打开可上手项目：可直接点开的原型与工作流图');
           a.innerHTML =
             '<span class="demo-fab__dot"></span>' +
-            '<span class="demo-fab__txt">3 件原型<em>可上手点</em></span>' +
+            '<span class="demo-fab__txt">原型与工作流<em>可上手点</em></span>' +
             '<span class="demo-fab__arrow">&#8599;</span>';
           document.body.appendChild(a);
         }
