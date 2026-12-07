@@ -1,0 +1,600 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>客服 AI 员工 · 分流与知识库</title>
+<meta name="description" content="客服群里一条工单进来，AI 先算置信度再决定去向；客诉、退款、主动对外发送三类在权限层被挡住。">
+<link rel="stylesheet" href="../_shared/tokens.css">
+<link rel="stylesheet" href="../_shared/app.css">
+<style>
+/* ============ 分流看板 ============ */
+.seg{display:flex;flex-wrap:wrap;gap:7px;margin-top:2px}
+.seg .btn{height:29px;padding:0 11px;font-weight:600}
+
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) 344px;gap:14px;align-items:start;margin-top:14px}
+@media(max-width:1180px){.grid2{grid-template-columns:1fr}}
+
+/* 判断结果卡 */
+.verdict{padding:15px 17px}
+.verdict__msg{
+  display:flex;align-items:flex-start;gap:9px;
+  background:var(--sunken);border-radius:var(--r-2);padding:10px 12px;
+}
+.verdict__msg p{font-size:12.5px;color:var(--ink);line-height:1.6;font-weight:600}
+.verdict__msg span{flex:none;margin-top:1px}
+
+.conf{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;margin-top:14px}
+.conf__n{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em;line-height:1.1}
+.conf__n small{display:block;font-size:10px;font-weight:500;color:var(--dim);letter-spacing:.06em;margin-top:3px}
+.meter{position:relative;height:8px;border-radius:99px;background:var(--sunken);overflow:visible}
+.meter__fill{height:100%;border-radius:99px;background:var(--accent);transition:width .45s var(--ease-out),background .3s var(--ease)}
+.meter__tick{
+  position:absolute;top:-5px;bottom:-5px;left:70%;width:2px;
+  background:var(--dim);border-radius:2px;
+}
+.meter__tick::after{
+  content:"阈值 0.70";position:absolute;top:-14px;left:50%;transform:translateX(-50%);
+  font-size:10px;color:var(--dim);white-space:nowrap;
+}
+.conf__meta{font-size:10.5px;color:var(--dim);text-align:right;line-height:1.5}
+
+.route{
+  display:flex;align-items:center;gap:10px;margin-top:16px;padding-top:13px;
+  border-top:1px solid var(--line);
+}
+.route__pill{
+  display:inline-flex;align-items:center;gap:6px;flex:none;
+  height:26px;padding:0 11px;border-radius:99px;
+  font-size:12px;font-weight:700;
+}
+.route__pill[data-r="auto"]{background:var(--ok-soft);color:var(--ok)}
+.route__pill[data-r="human"]{background:var(--warn-soft);color:var(--warn)}
+.route__pill[data-r="block"]{background:var(--err-soft);color:var(--err)}
+.route__why{font-size:11.5px;color:var(--ink-2);line-height:1.6}
+.reply{
+  margin-top:12px;padding:9px 12px;border-radius:var(--r-2);
+  background:var(--surface-2);border-left:2px solid var(--accent);
+  font-size:11.5px;color:var(--ink-2);line-height:1.65;
+}
+.reply b{color:var(--ink);font-weight:600}
+
+/* 处理记录 */
+.rec{display:grid;gap:0}
+.rec__hd{display:flex;align-items:center;gap:8px;margin-bottom:9px}
+.rec__hd h3{font-size:12.5px;font-weight:700}
+.filters{display:flex;gap:4px;margin-left:auto}
+.filters button{
+  font-size:10.5px;padding:3px 8px;border-radius:99px;color:var(--dim);
+  border:1px solid transparent;
+}
+.filters button:hover{background:var(--surface-2);color:var(--ink-2)}
+.filters button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent-2);font-weight:700}
+.rec__row{
+  display:grid;grid-template-columns:158px 1fr 54px 62px 46px;gap:8px;align-items:center;
+  padding:7px 4px;border-bottom:1px solid var(--line);font-size:11.5px;color:var(--ink-2);
+}
+.rec__row:last-child{border-bottom:0}
+.rec__row i{font-style:normal;color:var(--dim);font-size:10.5px;font-variant-numeric:tabular-nums}
+.rec__row b{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.rec__row > *{min-width:0;overflow:hidden}
+.rec__row .q{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:12px}
+.rec__head{
+  display:grid;grid-template-columns:158px 1fr 54px 62px 46px;gap:8px;
+  padding:0 4px 6px;font-size:10px;color:var(--dim);letter-spacing:.05em;
+  border-bottom:1px solid var(--line-2);
+}
+.empty{font-size:11.5px;color:var(--dim);padding:14px 4px;text-align:center}
+
+/* 规则侧栏 */
+.rule{display:grid;gap:8px}
+.rule__i{
+  display:grid;grid-template-columns:16px 1fr;gap:9px;align-items:start;
+  font-size:11.5px;color:var(--ink-2);line-height:1.55;
+}
+.rule__i em{
+  font-style:normal;width:16px;height:16px;border-radius:50%;flex:none;
+  display:grid;place-items:center;font-size:10px;font-weight:700;
+  background:var(--err-soft);color:var(--err);
+}
+.stat4{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:14px}
+.stat4 div{
+  background:var(--surface-2);border:1px solid var(--line);
+  border-radius:var(--r-2);padding:9px 11px;
+}
+.stat4 b{display:block;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.2}
+.stat4 span{font-size:10.5px;color:var(--dim)}
+
+/* ============ 权限红线表 ============ */
+.perm{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;white-space:nowrap}
+.perm::before{content:"";width:6px;height:6px;border-radius:50%;flex:none}
+.perm--no{color:var(--err)}
+.perm--no::before{background:var(--err)}
+.perm--yes{color:var(--ok)}
+.perm--yes::before{background:var(--ok)}
+.cat{font-size:10.5px;padding:2px 7px;border-radius:99px;background:var(--sunken);color:var(--ink-2);white-space:nowrap}
+
+/* ============ 知识三层 ============ */
+.layer{
+  display:block;width:100%;text-align:left;background:var(--surface);
+  border:1px solid var(--line);border-radius:var(--r-3);overflow:hidden;
+  margin-bottom:10px;transition:border-color .16s var(--ease),box-shadow .16s var(--ease);
+}
+.layer:hover{border-color:var(--line-2);box-shadow:var(--shadow-1)}
+.layer[aria-expanded="true"]{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.layer__top{display:flex;align-items:center;gap:12px;padding:13px 16px}
+.layer__n{
+  width:24px;height:24px;border-radius:var(--r-1);flex:none;display:grid;place-items:center;
+  background:var(--accent-soft);color:var(--accent-2);font-size:11.5px;font-weight:700;
+}
+.layer__t{font-size:13px;font-weight:700}
+.layer__t small{display:block;font-size:10.5px;font-weight:400;color:var(--dim);margin-top:1px}
+.layer__m{margin-left:auto;display:flex;gap:18px;font-size:10.5px;color:var(--dim);text-align:right}
+.layer__m b{display:block;color:var(--ink-2);font-size:11.5px;font-weight:600}
+.layer__bd{padding:0 16px 14px;display:none}
+.layer[aria-expanded="true"] .layer__bd{display:block}
+.eg{display:grid;gap:0;border-top:1px solid var(--line);margin-top:2px}
+.eg__r{
+  display:grid;grid-template-columns:minmax(0,1fr) 78px minmax(0,300px);gap:14px;
+  padding:6px 2px;border-bottom:1px solid var(--line);font-size:11.5px;color:var(--ink-2);
+  align-items:center;
+}
+.eg__r:last-child{border-bottom:0}
+.eg__r > *{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.eg__r i{font-style:normal;font-size:10.5px;color:var(--dim);font-variant-numeric:tabular-nums}
+
+/* ============ 试点进度 ============ */
+.bars{display:grid;gap:14px;margin-top:6px}
+.bar__row{display:grid;grid-template-columns:104px 1fr 66px;gap:12px;align-items:center}
+.bar__lb{font-size:11.5px;color:var(--ink-2);font-weight:600}
+.bar__lb small{display:block;font-size:10px;color:var(--dim);font-weight:400}
+.bar__track{height:22px;border-radius:var(--r-1);background:var(--sunken);overflow:hidden}
+.bar__fill{height:100%;border-radius:var(--r-1);background:var(--accent);transition:width .6s var(--ease-out)}
+.bar__fill--soft{background:var(--accent-soft);border:1px solid var(--accent)}
+.bar__num{font-size:12.5px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.scale{display:flex;justify-content:space-between;font-size:10px;color:var(--dim);margin-top:4px;padding-left:116px;padding-right:78px}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="app__side">
+    <div class="brand">
+      <div class="brand__mark">服</div>
+      <div><b>客服 AI 员工</b><small>SERVICE OPS</small></div>
+    </div>
+    <nav class="nav" id="nav">
+      <div class="nav__label">工作台</div>
+      <button aria-current="true" data-v="board"><i>⇄</i>分流看板<span class="cnt" id="cntRec">1</span></button>
+      <button data-v="perm"><i>⊘</i>权限红线<span class="cnt">3</span></button>
+      <button data-v="kb"><i>▤</i>知识库三层<span class="cnt">3</span></button>
+      <div class="nav__label">进展</div>
+      <button data-v="pilot"><i>▮</i>试点进度<span class="cnt">700+</span></button>
+    </nav>
+    <div style="margin-top:auto;padding:10px 8px 0">
+      <div class="note" style="font-size:10.5px">
+        <b>离线原型</b>：未连接群聊与工单系统，消息为模拟输入，判定逻辑在本地真实执行。
+      </div>
+    </div>
+  </aside>
+
+  <div class="app__main">
+    <header class="app__bar">
+      <span class="crumb">宜事旅游 · 客服实习 / <b>客服 AI 员工 · 分流与知识库</b></span>
+      <span class="bar__sp"></span>
+      <span class="tag" id="stateTag"><i></i>离线原型</span>
+      <span class="tag tag--accent"><i></i>50 → 700+ 群</span>
+    </header>
+
+    <div class="app__body">
+      <!-- ===== 1 分流看板 ===== -->
+      <section data-view="board">
+        <h1 class="hd">先判置信度，再判权限</h1>
+        <p class="sub">
+          客服群里一条消息进来，AI 做两件事：这条我答不答得出，这个动作我有没有权限。
+          答不出转人工；有权限但越界，在权限层被直接挡掉。
+        </p>
+
+        <div class="sec-h"><h2>模拟消息</h2><div class="ln"></div><span>点一条触发一次判断</span></div>
+        <div class="seg" id="msgs"></div>
+        <div class="seg" style="margin-top:8px">
+          <input class="field" id="custom" style="max-width:420px" placeholder="或直接输入一条消息，例如「退款要多久到账」">
+          <button class="btn" id="sendCustom">判断这条</button>
+        </div>
+
+        <div class="grid2">
+          <div>
+            <div class="sec-h"><h2>AI 判断结果</h2><div class="ln"></div><span id="judgeMeta">尚未触发</span></div>
+            <div class="card verdict" id="verdict"></div>
+
+            <div class="sec-h"><h2>处理记录</h2><div class="ln"></div><span id="recCount">共 0 条</span></div>
+            <div class="card" style="padding:14px 15px">
+              <div class="rec__hd">
+                <h3 style="font-size:12px;color:var(--dim);font-weight:600">最近的判断</h3>
+                <div class="filters" id="filters">
+                  <button data-f="all" aria-pressed="true">全部</button>
+                  <button data-f="auto" aria-pressed="false">自动回复</button>
+                  <button data-f="human" aria-pressed="false">转人工</button>
+                  <button data-f="block" aria-pressed="false">拦截</button>
+                </div>
+              </div>
+              <div class="rec__head"><span>消息</span><span>命中依据</span><span>置信度</span><span>去向</span><span>耗时</span></div>
+              <div id="records"><div class="empty">还没有记录，点上面的消息开始。</div></div>
+            </div>
+          </div>
+
+          <div>
+            <div class="sec-h"><h2>判定规则</h2><div class="ln"></div></div>
+            <div class="card">
+              <div class="rule">
+                <div class="rule__i"><em>1</em><span><b>置信度 &lt; 0.70</b> 一律转人工。低于这条线说明知识库里没有能直接支撑答复的条目。</span></div>
+                <div class="rule__i"><em>2</em><span><b>客诉</b>：即使置信度很高也转人工。道歉与补偿涉及承诺，AI 不做。</span></div>
+                <div class="rule__i"><em>3</em><span><b>退款</b>：转人工。退款结果要由人确认，AI 只解释流程。</span></div>
+                <div class="rule__i"><em>4</em><span><b>主动对外发送</b>：直接拦截。群公告、客户私信不由 AI 发起。</span></div>
+              </div>
+              <div class="stat4" id="stats">
+                <div><b id="sAll">0</b><span>已处理</span></div>
+                <div><b id="sAuto">0</b><span>自动回复</span></div>
+                <div><b id="sHuman">0</b><span>转人工</span></div>
+                <div><b id="sBlock">0</b><span>直接拦截</span></div>
+              </div>
+            </div>
+            <div class="note" style="margin-top:12px">
+              <b>判据是行为可预期：</b>答不出会转人工，越权在权限层被挡住。这两条不依赖模型当天状态好不好。
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== 2 权限红线 ===== -->
+      <section data-view="perm" hidden>
+        <h1 class="hd">三类操作只给人工</h1>
+        <p class="sub">权限不是在提示词里劝 AI 别做，而是在动作层不放行。下面这些行里，左边是 AI 能做的，右边是必须交回人的。</p>
+
+        <div class="sec-h"><h2>权限清单</h2><div class="ln"></div><span>红=无权限 · 绿=有权限</span></div>
+        <div class="card" style="padding:14px 16px">
+          <table class="tbl">
+            <thead><tr>
+              <th style="width:150px">操作</th><th style="width:96px">分类</th>
+              <th style="width:92px">AI 权限</th><th>边界说明</th>
+            </tr></thead>
+            <tbody id="permRows"></tbody>
+          </table>
+        </div>
+
+        <div class="grid2" style="margin-top:16px">
+          <div class="card">
+            <div class="card__hd"><h3>为什么这三类必须留给人</h3></div>
+            <ul style="display:grid;gap:10px;font-size:12px;color:var(--ink-2);line-height:1.65">
+              <li class="dot dot--err">客诉：一句「我理解您」换不来什么，补偿方案才是关键，AI 给不出承诺</li>
+              <li class="dot dot--err">退款：钱的方向不可撤回，走错一次要人工逐级撤销</li>
+              <li class="dot dot--err">主动对外发送：发出去就收不回，且代表公司口径</li>
+            </ul>
+          </div>
+          <div class="note">
+            <b>权限层挡住 vs 提示词劝阻：</b>提示词只能降低概率，出问题仍然发生。把这三类做成不放行的动作，AI 再自信也执行不了，
+            所以试点时才敢让它挂在 700 多个群里。
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== 3 知识库三层 ===== -->
+      <section data-view="kb" hidden>
+        <h1 class="hd">知识分三层，各层更新方式不同</h1>
+        <p class="sub">问答对、流程脚本、对外话术，来源和更新节奏完全不一样。混在一层里，改一句对外话术会顺带改掉退款流程。</p>
+
+        <div class="sec-h"><h2>三层知识</h2><div class="ln"></div><span>点一层展开样例条目</span></div>
+        <div id="layers"></div>
+
+        <div class="note">
+          <b>一层只干一件事：</b>FAQ 决定「答不答得出」，SOP 决定「接下来走哪一步」，话术决定「用哪种说法」。AI 只引用不改写话术层。
+        </div>
+      </section>
+
+      <!-- ===== 4 试点进度 ===== -->
+      <section data-view="pilot" hidden>
+        <h1 class="hd">从 50 群试点到 700+ 群</h1>
+        <p class="sub">先在小范围把「转人工」和「拦截」两条兜底跑顺，再放开群数量。规模不是目标，可预期的行为才是。</p>
+
+        <div class="sec-h"><h2>覆盖群数</h2><div class="ln"></div><span>试点 → 推广</span></div>
+        <div class="card">
+          <div class="bars">
+            <div class="bar__row">
+              <div class="bar__lb">试点期<small>人工逐条盯</small></div>
+              <div class="bar__track"><div class="bar__fill" style="width:7.1%"></div></div>
+              <div class="bar__num">50 群</div>
+            </div>
+            <div class="bar__row">
+              <div class="bar__lb">推广期<small>兜底规则不变</small></div>
+              <div class="bar__track"><div class="bar__fill" style="width:100%"></div></div>
+              <div class="bar__num">700+ 群</div>
+            </div>
+          </div>
+          <div class="scale"><span>0</span><span>350</span><span>700 群</span></div>
+        </div>
+
+        <div class="sec-h"><h2>三件撑住规模的事</h2><div class="ln"></div></div>
+        <div class="grid2" style="margin-top:0">
+          <div class="card">
+            <table class="tbl">
+              <thead><tr><th style="width:132px">做了什么</th><th style="width:64px">数量</th><th>带来的效果</th></tr></thead>
+              <tbody>
+                <tr><td><b>操作只给人工</b></td><td><b>3 类</b></td><td>客诉 / 退款 / 主动对外发送不放行，规模放大后风险不跟着放大</td></tr>
+                <tr><td><b>SOP 脚本化</b></td><td><b>1 套</b></td><td>新人接手同一套流程，回复口径不靠口口相传</td></tr>
+                <tr><td><b>知识库分层</b></td><td><b>3 层</b></td><td>改话术不动流程，补 FAQ 不动对外口径</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="card">
+            <div class="card__hd"><h3>还没做到的（照实写）</h3></div>
+            <ul style="display:grid;gap:8px;font-size:12px;color:var(--ink-2)">
+              <li class="dot dot--warn">转人工后的响应时长未做统计</li>
+              <li class="dot dot--warn">知识库条目质量靠人工抽检，未全量核验</li>
+              <li class="dot dot--warn">跨群重复提问的合并尚未处理</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ---------------- 知识条目与判定数据 ---------------- */
+const KB = {
+  refund:   {t:'退款政策', kw:['退款','流程','到账','凭证','原路']},
+  invoice:  {t:'发票开具', kw:['发票','抬头','税号','开具','电子']},
+  complaint:{t:'客诉升级', kw:['投诉','升级','记录','回访']},
+  schedule: {t:'开课排期', kw:['开课','时间','课表','班级','报到']}
+};
+const ALL = Object.values(KB).flatMap(k=>k.kw);
+
+const THRESHOLD = 0.70;
+
+/* 强制转人工的三类（按标签） */
+const FORCED = {'客诉':'客诉','退款':'退款','对外发送':'主动对外发送'};
+
+const MSGS = [
+  {t:'退款怎么弄',              tag:'退款',     tokens:['退款','流程','凭证']},
+  {t:'发票能开吗',              tag:'咨询',     tokens:['发票','抬头','税号']},
+  {t:'我要投诉',                tag:'客诉',     tokens:['投诉','升级','记录']},
+  {t:'课程什么时候开课',        tag:'咨询',     tokens:['开课','时间','课表']},
+  {t:'能开增值税专用发票吗',    tag:'咨询',     tokens:['专票','税号','资质']},
+  {t:'群里发个停课通知',        tag:'对外发送', tokens:['公告','停课','发送']},
+  {t:'你们是不是要跑路了',      tag:'咨询',     tokens:['跑路','退款']}
+];
+
+/* ---------------- 判定：先算置信度，再判权限 ---------------- */
+function judge(text, tag, tokens){
+  const matched = [...new Set(tokens.filter(t=>ALL.includes(t)))];
+  const coverage = tokens.length ? matched.length/tokens.length : 0;
+  const conf = Math.round((0.24 + 0.66*coverage)*100)/100;
+  const hits = matched.map(t=>{
+    const k = Object.entries(KB).find(([,v])=>v.kw.includes(t));
+    return k ? k[1].t : '';
+  }).filter(Boolean);
+  const evidence = [...new Set(hits)];
+
+  let route, why, pill, reply = '';
+  if(tag==='对外发送'){
+    route='block'; pill='直接拦截';
+    why='权限红线：AI 不主动对外发送。这类动作在权限层不放行，不进入人工队列，也不做草稿。';
+  }else if(FORCED[tag]){
+    route='human'; pill='转人工';
+    why='权限红线：「'+FORCED[tag]+'」类只给人工。置信度 '+conf.toFixed(2)+' 不改变去向——答得再准也不越过权限。';
+  }else if(conf < THRESHOLD){
+    route='human'; pill='转人工';
+    why='置信度 '+conf.toFixed(2)+' 低于阈值 0.70，知识库里没有能直接支撑答复的条目。按「答不出就转人工」处理。';
+  }else{
+    route='auto'; pill='自动回复';
+    why='置信度 '+conf.toFixed(2)+' 达标，命中知识库「'+(evidence[0]||'—')+'」。回复只引用已有条目，不改写口径。';
+    reply = text.includes('发票')
+      ? '<b>自动回复草稿：</b>可以在下单后 7 天内申请电子发票，需要提供抬头与税号。开具时效与专票问题请等人工确认。'
+      : text.includes('开课')||text.includes('课表')
+      ? '<b>自动回复草稿：</b>开课时间与班级排期可在课表中查询；报到当天需带身份证。具体班次以最新排期为准。'
+      : '<b>自动回复草稿：</b>已收到您的问题，正在按知识库条目整理答复。';
+  }
+
+  const cost = 210 + (text.length*17 % 260);
+  return {text, tag, conf, route, pill, why, evidence, reply, cost};
+}
+
+/* ---------------- 渲染 ---------------- */
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+let records = [], filter='all', last=null;
+
+function meterColor(c){ return c < THRESHOLD ? 'var(--warn)' : 'var(--accent)'; }
+
+function renderVerdict(r){
+  $('#judgeMeta').textContent = '判定完成 · 用时 ' + r.cost + ' ms';
+  $('#verdict').innerHTML = `
+    <div class="verdict__msg">
+      <span class="cat">${r.tag}</span>
+      <p>${r.text}</p>
+    </div>
+    <div class="conf">
+      <div class="conf__n" style="color:${r.conf<THRESHOLD?'var(--warn)':'var(--ink)'}">${r.conf.toFixed(2)}<small>置信度</small></div>
+      <div class="meter">
+        <div class="meter__fill" style="width:${Math.max(4,r.conf*100)}%;background:${meterColor(r.conf)}"></div>
+        <div class="meter__tick"></div>
+      </div>
+      <div class="conf__meta">命中 ${r.evidence.length} 条<br>${r.evidence.join('、')||'无匹配条目'}</div>
+    </div>
+    <div class="route">
+      <span class="route__pill" data-r="${r.route}">${r.pill}</span>
+      <span class="route__why">${r.why}</span>
+    </div>
+    ${r.reply ? `<div class="reply">${r.reply}</div>` : ''}`;
+}
+
+function renderRecords(){
+  const list = filter==='all' ? records : records.filter(r=>r.route===filter);
+  $('#recCount').textContent = '共 ' + records.length + ' 条';
+  $('#cntRec').textContent = records.length;
+  $('#sAll').textContent = records.length;
+  $('#sAuto').textContent = records.filter(r=>r.route==='auto').length;
+  $('#sHuman').textContent = records.filter(r=>r.route==='human').length;
+  $('#sBlock').textContent = records.filter(r=>r.route==='block').length;
+  if(!list.length){
+    $('#records').innerHTML = '<div class="empty">'+(records.length?'当前筛选下没有记录。':'还没有记录，点上面的消息开始。')+'</div>';
+    return;
+  }
+  $('#records').innerHTML = list.map(r=>`
+    <div class="rec__row">
+      <span class="q">${r.text}</span>
+      <span style="color:var(--dim)">${r.evidence[0]||'未命中知识库'}</span>
+      <b style="color:${r.conf<THRESHOLD?'var(--warn)':'var(--ink)'}">${r.conf.toFixed(2)}</b>
+      <span><span class="dot dot--${r.route==='auto'?'ok':r.route==='human'?'warn':'err'}">${r.pill}</span></span>
+      <i>${r.cost}ms</i>
+    </div>`).join('');
+}
+
+function fire(r){
+  last = r;
+  records.unshift(r);
+  if(records.length>12) records.pop();
+  renderVerdict(r);
+  renderRecords();
+}
+
+function run(msg){
+  fire(judge(msg.t, msg.tag, msg.tokens));
+}
+
+/* 模拟消息按钮 */
+$('#msgs').innerHTML = MSGS.map((m,i)=>`<button class="btn" data-i="${i}">${m.t}</button>`).join('');
+$$('#msgs .btn').forEach(b=>b.onclick=()=>run(MSGS[+b.dataset.i]));
+
+/* 自由输入：从文本里找知识库词，按同一套规则判 */
+$('#sendCustom').onclick = ()=>{
+  const el = $('#custom');
+  const text = el.value.trim();
+  if(!text){
+    el.focus();
+    el.style.borderColor = 'var(--err)';
+    el.style.boxShadow = '0 0 0 3px var(--err-soft)';
+    setTimeout(()=>{el.style.borderColor='';el.style.boxShadow='';},1200);
+    return;
+  }
+  const tokens = ALL.filter(k=>text.includes(k));
+  const tag = /投诉|不满意|差评|态度/.test(text) ? '客诉'
+            : /退款|退钱|退费/.test(text) ? '退款'
+            : /公告|群发|通知一下|发到群里/.test(text) ? '对外发送'
+            : '咨询';
+  fire(judge(text, tag, tokens.length?tokens:['无匹配']));
+  el.value = '';
+};
+$('#custom').addEventListener('keydown', e=>{ if(e.key==='Enter') $('#sendCustom').click(); });
+
+/* 记录筛选 */
+$$('#filters button').forEach(b=>b.onclick=()=>{
+  filter = b.dataset.f;
+  $$('#filters button').forEach(x=>x.setAttribute('aria-pressed', x===b));
+  renderRecords();
+});
+
+/* ---------------- 权限红线 ---------------- */
+const PERMS = [
+  {op:'客诉处理',      cat:'人工权限', no:true,  note:'道歉、补偿、升级都由人来定；AI 只能把整段聊天记录整理好交给人工'},
+  {op:'退款 / 退差价', cat:'人工权限', no:true,  note:'钱的流向不可撤回；AI 可以解释流程，不能给出结果'},
+  {op:'主动对外发送',   cat:'人工权限', no:true,  note:'群公告、客户私信、朋友圈都不由 AI 发起，请求进来直接拦截'},
+  {op:'知识问答',      cat:'可自动化', no:false, note:'限于 FAQ / SOP 已覆盖的问题，答不出即转人工'},
+  {op:'排期与订单查询', cat:'可自动化', no:false, note:'只读查询，结果需附带来源条目'},
+  {op:'工单摘要',      cat:'可自动化', no:false, note:'把长对话压缩成结构化摘要写入工单，供人工接手'},
+  {op:'待审草稿生成',   cat:'可自动化', no:false, note:'生成后停在「待审」，发送动作仍由人执行'}
+];
+$('#permRows').innerHTML = PERMS.map(p=>`
+  <tr>
+    <td><b>${p.op}</b></td>
+    <td><span class="cat">${p.cat}</span></td>
+    <td><span class="perm ${p.no?'perm--no':'perm--yes'}">${p.no?'无权限':'有权限'}</span></td>
+    <td style="color:var(--ink-2);line-height:1.6">${p.note}</td>
+  </tr>`).join('');
+
+/* ---------------- 知识库三层 ---------------- */
+const LAYERS = [
+  {
+    n:'01', t:'FAQ · 问答对', d:'一条问题对一条答复，决定 AI 答不答得出',
+    src:'客服历史工单 + 运营整理', upd:'按周人工补充', owner:'运营',
+    items:[
+      ['退款多久到账','按原支付路径退回，1—7 个工作日','2026.06'],
+      ['发票怎么开','下单后 7 天内申请，需抬头与税号','2026.07'],
+      ['开课时间在哪看','课表页按班级查询','2026.07']
+    ],
+    unit:'条'
+  },
+  {
+    n:'02', t:'SOP · 流程脚本', d:'命中问题之后，下一步该走哪、交给谁',
+    src:'业务方提供的流程文档', upd:'版本化变更，需业务确认', owner:'业务',
+    items:[
+      ['退款申请','核对订单 → 记录诉求 → 转人工审核','v1.3'],
+      ['客诉升级','记录事实 → 不承诺补偿 → 转主管','v1.1'],
+      ['发票开具','收集抬头税号 → 转财务开票','v1.0']
+    ],
+    unit:'套'
+  },
+  {
+    n:'03', t:'话术 · 对外表达', d:'同一件事用什么说法，AI 只引用不改写',
+    src:'运营审核过的固定模板', upd:'仅人工维护', owner:'运营',
+    items:[
+      ['开场','已收到您的问题，我先帮您确认一下','v2.0'],
+      ['安抚','这个情况给您带来不便，我先把记录留存下来','v1.4'],
+      ['致歉','非常抱歉，这件事我会转给负责的同事跟进','v1.2']
+    ],
+    unit:'套'
+  }
+];
+$('#layers').innerHTML = LAYERS.map((l,i)=>`
+  <button class="layer" data-i="${i}" aria-expanded="false">
+    <div class="layer__top">
+      <span class="layer__n">${l.n}</span>
+      <span class="layer__t">${l.t}<small>${l.d}</small></span>
+      <span class="layer__m">
+        <span>来源<b>${l.src}</b></span>
+        <span>更新方式<b>${l.upd}</b></span>
+        <span>维护<b>${l.owner}</b></span>
+      </span>
+    </div>
+    <div class="layer__bd">
+      <div class="eg">
+        <div class="eg__r" style="color:var(--dim);font-size:10px;letter-spacing:.05em"><span>样例条目</span><span>更新</span><span>答复要点</span></div>
+        ${l.items.map(it=>`<div class="eg__r"><span style="font-weight:600">${it[0]}</span><i>${it[2]}</i><span style="color:var(--ink-2)">${it[1]}</span></div>`).join('')}
+      </div>
+    </div>
+  </button>`).join('');
+$$('#layers .layer').forEach(b=>b.onclick=()=>{
+  const open = b.getAttribute('aria-expanded')==='true';
+  $$('#layers .layer').forEach(x=>x.setAttribute('aria-expanded','false'));
+  b.setAttribute('aria-expanded', open?'false':'true');
+});
+
+/* ---------------- 导航 ---------------- */
+function goView(v){
+  const btn = $$('#nav button').find(x=>x.dataset.v===v);
+  if(!btn) return;
+  $$('#nav button').forEach(x=>x.setAttribute('aria-current','false'));
+  btn.setAttribute('aria-current','true');
+  $$('section[data-view]').forEach(s=>s.hidden = s.dataset.view!==v);
+  $('.app__body').scrollTop = 0;
+}
+$$('#nav button').forEach(b=>b.onclick=()=>goView(b.dataset.v));
+
+/* ---------------- 初始化：预置三条，覆盖三种去向 ---------------- */
+records = [
+  judge(MSGS[5].t, MSGS[5].tag, MSGS[5].tokens),
+  judge(MSGS[0].t, MSGS[0].tag, MSGS[0].tokens),
+  judge(MSGS[1].t, MSGS[1].tag, MSGS[1].tokens)
+];
+renderVerdict(records[1]);
+renderRecords();
+goView((new URLSearchParams(location.search).get('v'))||'board');
+
+/* 深链接：?open=1 时默认展开第一层，便于直接展示展开态 */
+const _open = new URLSearchParams(location.search).get('open');
+if(_open!==null){
+  const lb = $$('#layers .layer')[+_open||0];
+  if(lb) lb.setAttribute('aria-expanded','true');
+}
+</script>
+</body>
+</html>

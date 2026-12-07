@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Skill 管理看板 · 登记与来源边界</title>
+<meta name="description" content="五项登记字段、三类异常标记、自研 / 装来的 / 来源不明三种来源边界。">
+<link rel="stylesheet" href="../_shared/tokens.css">
+<link rel="stylesheet" href="../_shared/app.css">
+<style>
+.sec-h{display:flex;align-items:center;gap:9px;margin:16px 0 10px}
+.sec-h h2{font-size:12.5px;font-weight:700;letter-spacing:.02em}
+.sec-h .ln{flex:1;height:1px;background:var(--line)}
+.sec-h span{font-size:10.5px;color:var(--dim)}
+
+/* ---------- 统计条 ---------- */
+.stats{display:grid;grid-template-columns:1.25fr repeat(4,1fr);gap:9px}
+.stat{
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r-2);
+  padding:9px 12px;text-align:left;
+}
+.stat--main{background:var(--accent-soft);border-color:transparent}
+.stat__k{font-size:10.5px;color:var(--dim);letter-spacing:.02em;white-space:nowrap}
+.stat--main .stat__k{color:var(--accent-2)}
+.stat__v{font-size:17px;font-weight:700;letter-spacing:-.02em;margin-top:1px;font-variant-numeric:tabular-nums}
+.stat__v small{font-size:10.5px;font-weight:600;color:var(--dim);margin-left:4px;letter-spacing:0}
+.stat--main .stat__v small{color:var(--accent)}
+.stat__n{font-size:10px;color:var(--dim-2);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ---------- 工具条 ---------- */
+.tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:13px 0 12px}
+.tools__lb{font-size:10.5px;color:var(--dim);letter-spacing:.03em}
+.seg{display:inline-flex;background:var(--sunken);border-radius:var(--r-2);padding:2px;gap:2px}
+.seg button{
+  height:25px;padding:0 10px;border-radius:calc(var(--r-2) - 2px);
+  font-size:11.5px;color:var(--dim);font-weight:600;
+  transition:background .14s var(--ease),color .14s var(--ease);
+}
+.seg button:hover{color:var(--ink-2)}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--accent-2);box-shadow:var(--shadow-1)}
+.chips{display:flex;gap:6px;margin-left:auto}
+.chip{
+  height:25px;padding:0 10px;border-radius:99px;border:1px solid var(--line-2);
+  background:var(--surface);font-size:11px;color:var(--ink-2);
+  display:inline-flex;align-items:center;gap:5px;
+  transition:border-color .14s var(--ease),background .14s var(--ease),color .14s var(--ease);
+}
+.chip:hover{border-color:var(--dim-2)}
+.chip b{font-variant-numeric:tabular-nums;color:var(--dim);font-weight:600}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.chip[aria-pressed="true"] b{color:rgba(255,255,255,.78)}
+
+/* ---------- 看板 ---------- */
+.board{display:grid;grid-template-columns:minmax(0,1fr) 306px;gap:14px;align-items:start}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:9px;align-items:start}
+.col{min-width:0}
+.col__hd{display:flex;align-items:center;gap:6px;margin:0 0 6px;padding-bottom:5px;border-bottom:1px solid var(--line)}
+.col__hd h3{font-size:11px;font-weight:700;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.col__hd span{font-size:10px;color:var(--dim);font-variant-numeric:tabular-nums;margin-left:auto;flex:none}
+
+.sk{
+  display:block;width:100%;
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r-2);
+  padding:8px 9px;margin-bottom:6px;text-align:left;
+  transition:border-color .16s var(--ease),box-shadow .16s var(--ease);
+}
+.sk:hover{border-color:var(--line-2);box-shadow:var(--shadow-1)}
+.sk[aria-current="true"]{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.sk__hd{display:flex;align-items:center;gap:5px;margin-bottom:3px}
+.sk__t{font-size:11.5px;font-weight:700;letter-spacing:-.005em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sk__hd .dot{font-size:9.5px;flex:none}
+.sk__u{
+  font-size:10.5px;color:var(--dim);line-height:1.45;margin-bottom:5px;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;height:30px;
+}
+.sk__io{display:grid;gap:1px;font-size:10px;line-height:1.45;color:var(--ink-2)}
+.sk__io i{font-style:normal;color:var(--dim-2);margin-right:3px}
+.sk__io div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sk__ft{
+  display:flex;align-items:center;gap:5px;margin-top:6px;padding-top:5px;
+  border-top:1px solid var(--line);font-size:9.5px;color:var(--dim);
+}
+.sk__src{padding:1px 5px;border-radius:99px;background:var(--surface-2);border:1px solid var(--line);white-space:nowrap}
+.sk__src--self{background:var(--accent-soft);border-color:transparent;color:var(--accent-2);font-weight:600}
+.sk__src--inst{background:var(--warn-soft);border-color:transparent;color:var(--warn)}
+.sk__src--unk{background:var(--err-soft);border-color:transparent;color:var(--err)}
+.sk__ai{margin-left:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ---------- 右侧详情 ---------- */
+.det{position:sticky;top:0}
+.det__none{font-size:11.5px;color:var(--dim);line-height:1.7;padding:4px 0}
+.kv{display:grid;grid-template-columns:64px 1fr;gap:7px 10px;font-size:11.5px;line-height:1.6}
+.kv dt{color:var(--dim);font-size:10.5px;padding-top:1px}
+.kv dd{color:var(--ink-2);margin:0}
+.det__acts{display:flex;gap:7px;margin-top:12px}
+.det__acts .btn{height:27px;font-size:11.5px;padding:0 10px}
+
+/* ---------- 异常清单 ---------- */
+.exs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:start}
+.ex{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-3);padding:13px 14px}
+.ex__hd{display:flex;align-items:center;gap:7px;padding-bottom:9px;border-bottom:1px solid var(--line);margin-bottom:10px}
+.ex__hd h3{font-size:12.5px;font-weight:700}
+.ex__hd .tag{margin-left:auto;font-size:10px;padding:2px 7px}
+.ex__d{font-size:11px;color:var(--dim);line-height:1.65;margin-bottom:10px}
+.exi{border:1px solid var(--line);border-radius:var(--r-2);padding:9px 10px;margin-bottom:7px;background:var(--surface-2)}
+.exi__t{font-size:11.5px;font-weight:600;line-height:1.5;margin-bottom:2px}
+.exi__m{font-size:10.5px;color:var(--dim);line-height:1.55;margin-bottom:7px}
+.exi__ft{display:flex;align-items:center;gap:7px}
+.exi__st{font-size:10px;color:var(--dim);display:inline-flex;align-items:center;gap:4px}
+.exi__st::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--dim-2)}
+.exi__st[data-s="doing"]::before{background:var(--accent)}
+.exi__st[data-s="done"]::before{background:var(--ok)}
+.exi__btn{
+  margin-left:auto;height:22px;padding:0 8px;border-radius:var(--r-1);
+  border:1px solid var(--line-2);background:var(--surface);font-size:10.5px;font-weight:600;color:var(--ink-2);
+  transition:border-color .14s var(--ease),color .14s var(--ease);
+}
+.exi__btn:hover{border-color:var(--accent);color:var(--accent-2)}
+.exi__btn[disabled]{opacity:.55;cursor:default;border-color:var(--line)}
+.ex-progress{display:flex;align-items:center;gap:7px;margin-top:11px;font-size:10.5px;color:var(--dim)}
+.bar{flex:1;height:4px;border-radius:2px;background:var(--sunken);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:2px;transition:width .3s var(--ease)}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="app__side">
+    <div class="brand">
+      <div class="brand__mark">S</div>
+      <div><b>Skill 管理看板</b><small>REGISTRY BOARD</small></div>
+    </div>
+    <nav class="nav" id="nav">
+      <div class="nav__label">资产</div>
+      <button aria-current="true" data-v="board"><i>▦</i>看板<span class="cnt">18</span></button>
+      <button data-v="abn"><i>⚠</i>异常清单<span class="cnt">7</span></button>
+      <div class="nav__label">边界</div>
+      <button data-v="src"><i>⊘</i>来源边界<span class="cnt">3</span></button>
+    </nav>
+    <div style="margin-top:auto;padding:10px 8px 0">
+      <div class="note" style="font-size:10.5px">
+        <b>本机与团队内部在用</b>，未对外发布。页面数据为示例结构。
+      </div>
+    </div>
+  </aside>
+
+  <div class="app__main">
+    <header class="app__bar">
+      <span class="crumb">AI 能力资产 / <b>Skill 注册表</b></span>
+      <span class="bar__sp"></span>
+      <span class="tag"><i></i>内部在用</span>
+      <span class="tag tag--accent"><i></i>未对外发布</span>
+    </header>
+
+    <div class="app__body">
+      <!-- ================= 视图 1：看板 ================= -->
+      <section data-view="board">
+        <h1 class="hd">只登记能调用的，装来的不算自研</h1>
+        <p class="sub">
+          同一个能力攒出三个副本的时候，交接的人不知道该调哪个——最后每个都试一遍，谁也不敢删。
+          所以登记口径只有一句：能被调用、能说清来源的才进表；重复的先合并，装来的一律标出来。
+        </p>
+
+        <div class="sec-h" style="margin-top:14px"><h2>总览</h2><div class="ln"></div><span>查准率与条目总量待补</span></div>
+        <div class="stats" id="stats"></div>
+
+        <div class="tools">
+          <span class="tools__lb">分组</span>
+          <div class="seg" id="fGroup">
+            <button data-k="use" aria-pressed="true">按用途</button>
+            <button data-k="src" aria-pressed="false">按来源</button>
+            <button data-k="ai" aria-pressed="false">按负责的 AI</button>
+          </div>
+          <span class="tools__lb" style="margin-left:6px">筛选</span>
+          <div class="chips" id="fAbn">
+            <button class="chip" data-k="all" aria-pressed="true">全部 <b id="cAll">18</b></button>
+            <button class="chip" data-k="重复" aria-pressed="false">重复 <b>3</b></button>
+            <button class="chip" data-k="失效" aria-pressed="false">失效 <b>2</b></button>
+            <button class="chip" data-k="来源不明" aria-pressed="false">来源不明 <b>2</b></button>
+          </div>
+        </div>
+
+        <div class="board">
+          <div id="groups"></div>
+          <aside class="det">
+            <div class="card" id="detail" style="padding:14px 15px"></div>
+          </aside>
+        </div>
+
+        <div class="note" style="margin-top:12px">
+          <b>示例数据，实际条目以内部注册表为准。</b>本页只演示登记结构与判读方式，条目数量不代表真实规模；
+          「条目总数」与「查准率」尚无实测口径，因此留作待补，不用估算值充数。
+        </div>
+      </section>
+
+      <!-- ================= 视图 2：异常清单 ================= -->
+      <section data-view="abn" hidden>
+        <h1 class="hd">三类异常：重复、失效、来源不明</h1>
+        <p class="sub">
+          异常条目留在表里不处理，比没登记更糟——它会让人以为这个能力可用。
+          三类对应三种动作：重复的合并、失效的停用、来源不明的标来源；每条都要有人认领。
+        </p>
+
+        <div class="sec-h"><h2>待处理</h2><div class="ln"></div><span id="abnSum">0 / 7 已处理</span></div>
+        <div class="exs" id="exs"></div>
+
+        <div class="note" style="margin-top:12px">
+          <b>重复为什么必须先合并：</b>三个副本各有一处小修改，谁都不是完整的。合并时以最新的产物为基准，
+          把另外两处的差异逐条并进去，再把旧副本标停用——不是删掉，停用才留得下追溯。
+        </div>
+      </section>
+
+      <!-- ================= 视图 3：来源边界 ================= -->
+      <section data-view="src" hidden>
+        <h1 class="hd">自研 / 装来的 / 来源不明，只有第一种算自研</h1>
+        <p class="sub">
+          把装来的技能算进自研，等于把别人的工程量记在自己账上。所以「来源」是登记的必填项，
+          填不出来的不叫「其他」，叫「来源不明」，单独一个状态挂着等人认。
+        </p>
+
+        <div class="sec-h"><h2>三种来源的处理差异</h2><div class="ln"></div><span>点行看判断依据</span></div>
+        <div class="card" style="padding:14px 16px 8px">
+          <table class="tbl" id="srcTbl">
+            <thead>
+              <tr>
+                <th style="width:132px">来源</th>
+                <th style="width:126px">能否计入自研</th>
+                <th style="width:300px">定义</th>
+                <th>处理动作</th>
+                <th style="width:104px">状态</th>
+              </tr>
+            </thead>
+            <tbody id="srcBody"></tbody>
+          </table>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px">
+          <div class="card" id="srcDetail" style="padding:14px 16px"></div>
+          <div>
+            <div class="note"><b>0 个第三方技能被计为自研</b>——不是因为没有引入，而是因为引入的都单独标了来源，
+            没混进自研计数里。这个数要看的是「有没有混」，不是「有没有用别人的东西」。</div>
+            <div class="note" style="margin-top:10px"><b>为什么不用「其他」这个选项：</b>「其他」是个筐，
+            什么东西都能扔进去，扔进去就等于没人管。宁可写「来源不明」并留一个待办，也不给一个不需要负责的分类。</div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ================= 示例数据（结构示意，非真实全量） ================= */
+const SKILLS = [
+  {n:'推文起草', cat:'起草', use:'把任务单写成结构完整的初稿，事实点单独标注', in:'任务单 + 资料包', out:'初稿（标注待确认事实）', ai:'Claude · 写作助手', src:'自研', abn:''},
+  {n:'脚本改写', cat:'起草', use:'把长文压成口播节奏，保留原意', in:'原文 + 时长要求', out:'口播稿', ai:'Claude · 写作助手', src:'自研', abn:''},
+  {n:'推文起草（副本）', cat:'起草', use:'与「推文起草」重叠，多了封面建议', in:'任务单', out:'初稿 + 封面文案', ai:'Claude · 写作助手', src:'自研', abn:'重复'},
+  {n:'版式排版', cat:'排版出图', use:'按品牌规范把内容排成单页', in:'结构稿 + 规范表', out:'版面稿', ai:'Hermes · 版式', src:'自研', abn:''},
+  {n:'封面出图', cat:'排版出图', use:'按标题生成 3 版封面备选', in:'标题 + 画面比例', out:'配图组', ai:'Gemini · 图像', src:'装来的', abn:''},
+  {n:'原型搭建', cat:'原型实现', use:'把需求写成零依赖的可点单页', in:'需求 + 状态规则', out:'单文件原型', ai:'Hermes · 前端', src:'自研', abn:''},
+  {n:'表单联调', cat:'原型实现', use:'把字段和状态机接成可填可存', in:'字段定义 + 状态机', out:'表单页 + 流转记录', ai:'Hermes · 前端', src:'自研', abn:''},
+  {n:'原型搭建（旧版）', cat:'原型实现', use:'旧模板，依赖外部库，已不维护', in:'需求稿', out:'静态页面', ai:'Hermes · 前端', src:'自研', abn:'失效'},
+  {n:'佣金对账', cat:'核算验收', use:'按口径核算分销佣金并列出差异', in:'流水 + 口径说明', out:'对账表 + 差异清单', ai:'Hermes · 核算', src:'自研', abn:''},
+  {n:'签到日报', cat:'核算验收', use:'按流水出日维度统计', in:'签到流水 + 班次表', out:'日报表', ai:'Hermes · 核算', src:'自研', abn:''},
+  {n:'口径查证', cat:'检索核查', use:'确认指标口径与历史算法是否一致', in:'指标名', out:'口径说明', ai:'Claude · 研究', src:'来源不明', abn:'来源不明'},
+  {n:'素材授权核查', cat:'检索核查', use:'检查素材授权状态与可用范围', in:'素材清单 + 凭证', out:'可用性标记', ai:'Claude · 研究', src:'装来的', abn:''},
+  {n:'验收核对', cat:'核算验收', use:'按验收清单逐条打勾并记录证据', in:'清单 + 成品', out:'验收记录', ai:'Hermes · 评审', src:'自研', abn:''},
+  {n:'复盘入库', cat:'沉淀', use:'把复盘结论写成方法与反例各一条', in:'复盘记录', out:'个人库条目', ai:'Claude · 写作助手', src:'自研', abn:''},
+  {n:'榜单抓取', cat:'检索核查', use:'抓平台榜单形成热点线索表', in:'平台名', out:'线索表', ai:'Claude · 研究', src:'来源不明', abn:'来源不明'},
+  {n:'热点归档', cat:'沉淀', use:'归档链接与截图', in:'链接', out:'截图 + 索引', ai:'Hermes · 版式', src:'自研', abn:'重复'},
+  {n:'版式排版（旧）', cat:'排版出图', use:'旧副本，沿用已废弃的间距规范', in:'结构稿', out:'版面稿', ai:'Hermes · 版式', src:'自研', abn:'重复'},
+  {n:'长图导出', cat:'排版出图', use:'把版面导出为可发布长图', in:'版面稿 + 尺寸', out:'长图文件', ai:'Hermes · 版式', src:'自研', abn:'失效'}
+];
+
+const ABNS = {
+  '重复': {
+    d:'同一能力存在多个副本，各改过一点，谁都不是完整的。动作：合并差异 → 停用旧副本 → 只留一条在册。',
+    items:[
+      {t:'推文起草 / 推文起草（副本）', m:'产物差异只在封面文案一处，其余结构一致。'},
+      {t:'版式排版 / 版式排版（旧）', m:'旧副本沿用已废弃的间距规范，需并回新规范。'},
+      {t:'热点归档 / 竞品截图归档', m:'归档规则重复，索引字段不一致。'}
+    ]
+  },
+  '失效': {
+    d:'依赖已不可用的服务，或规则随平台变更而过期。动作：先停用防误调，再判断是修还是删。',
+    items:[
+      {t:'原型搭建（旧版）', m:'依赖外部 UI 库，离线直接打不开。'},
+      {t:'长图导出', m:'字号规则随规范改版失效，导出尺寸对不上。'}
+    ]
+  },
+  '来源不明': {
+    d:'来源字段填不出原始出处，或来自无法追溯的转发。动作：找到出处补登记，找不到就标不明并降级。',
+    items:[
+      {t:'口径查证', m:'方法可用，但无法确认是自写还是改写自某份模板。'},
+      {t:'榜单抓取', m:'脚本来源已无从追溯，且目标页结构已变。'}
+    ]
+  }
+};
+
+const SRC = [
+  {k:'自研', can:'可以', canOk:true, def:'自己写的提示词与流程，能说清每一步为什么这么定', act:'正常登记，计入自研；改动需记版本', st:'在册', stc:'dot--ok',
+   why:'判断依据是「能不能解释每一个判断的来历」。能解释，出了问题才改得动；解释不了，就算名字是自己起的也不算自研。'},
+  {k:'装来的', can:'不可以', canOk:false, def:'从他人或平台引入的现成技能，能跑但不是自己的判断', act:'标来源后登记，不计入自研；不改造就不深用', st:'标来源', stc:'dot--warn',
+   why:'引入本身没问题，问题在于把它算成自己的产出。标了来源，它在交接时就是一个明确的外部依赖，而不是一个说不清的自研能力。'},
+  {k:'来源不明', can:'不可以', canOk:false, def:'来源字段填不出原始出处，或来自无法追溯的转发', act:'单独挂起，找得到出处就补登记，找不到就降级或停用', st:'挂起', stc:'dot--err',
+   why:'来源不明的条目最危险的是「看起来能用」。它既不能被信任成自研，也不能被当成外部依赖管理，因此必须有个单独状态把它隔离出来。'}
+];
+
+/* ================= 渲染 ================= */
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+let groupBy = 'use', abnFilter = 'all', curSk = 0;
+
+function renderStats(){
+  const cnt = k => SKILLS.filter(s=>s.abn===k).length;
+  $('#stats').innerHTML = `
+    <div class="stat stat--main">
+      <div class="stat__k">示例条目</div>
+      <div class="stat__v">${SKILLS.length}<small>条</small></div>
+      <div class="stat__n">总数待补 · 以内部注册表为准</div>
+    </div>
+    <div class="stat">
+      <div class="stat__k">重复</div>
+      <div class="stat__v">${cnt('重复')}<small>条</small></div>
+      <div class="stat__n">先合并再登记</div>
+    </div>
+    <div class="stat">
+      <div class="stat__k">失效</div>
+      <div class="stat__v">${cnt('失效')}<small>条</small></div>
+      <div class="stat__n">先停用防误调</div>
+    </div>
+    <div class="stat">
+      <div class="stat__k">来源不明</div>
+      <div class="stat__v">${cnt('来源不明')}<small>条</small></div>
+      <div class="stat__n">挂起等认领</div>
+    </div>
+    <div class="stat">
+      <div class="stat__k">查准率</div>
+      <div class="stat__v" style="font-size:14px;color:var(--dim)">待补</div>
+      <div class="stat__n">缺实测口径</div>
+    </div>`;
+}
+
+function srcCls(s){ return s==='自研' ? 'sk__src--self' : s==='装来的' ? 'sk__src--inst' : 'sk__src--unk'; }
+
+function groupKey(s){
+  if(groupBy==='use') return s.cat;
+  if(groupBy==='src') return s.src;
+  return s.ai;
+}
+
+function renderBoard(){
+  const list = SKILLS.filter(s => abnFilter==='all' || s.abn===abnFilter);
+  $('#cAll').textContent = SKILLS.length;
+  if(!list.length){
+    $('#groups').innerHTML = `<div class="card" style="font-size:12px;color:var(--dim)">这一类暂时没有条目。</div>`;
+    renderDetail();
+    return;
+  }
+  const groups = new Map();
+  list.forEach(s=>{
+    const k = groupKey(s);
+    if(!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(s);
+  });
+  /* 选中项被筛掉时，落到当前列表第一条，避免右侧详情与列表不一致 */
+  if(!list.includes(SKILLS[curSk])) curSk = SKILLS.indexOf(list[0]);
+  const label = groupBy==='use' ? '用途' : groupBy==='src' ? '来源' : '负责的 AI';
+  $('#groups').innerHTML = `<div class="cols">${[...groups.entries()].map(([k, arr])=>`
+    <div class="col">
+      <div class="col__hd"><h3 title="${k}">${k}</h3><span>${arr.length}</span></div>
+      ${arr.map(s=>{
+        const i = SKILLS.indexOf(s);
+        return `<button class="sk" data-i="${i}" aria-current="${i===curSk}">
+          <div class="sk__hd">
+            <span class="sk__t" title="${s.n}">${s.n}</span>
+            ${s.abn?`<span class="dot ${s.abn==='失效'?'dot--err':s.abn==='重复'?'dot--warn':'dot--run'}">${s.abn}</span>`:''}
+          </div>
+          <div class="sk__u">${s.use}</div>
+          <div class="sk__io">
+            <div><i>入</i>${s.in}</div>
+            <div><i>出</i>${s.out}</div>
+          </div>
+          <div class="sk__ft">
+            <span class="sk__src ${srcCls(s.src)}">${s.src}</span>
+            <span class="sk__ai">${s.ai}</span>
+          </div>
+        </button>`;
+      }).join('')}
+    </div>`).join('')}</div>`;
+  $$('#groups .sk').forEach(b=>b.onclick=()=>{ curSk = +b.dataset.i; renderBoard(); renderDetail(); });
+}
+
+function renderDetail(){
+  const s = SKILLS[curSk];
+  if(!s){ $('#detail').innerHTML = `<div class="det__none">左侧没有可选条目。</div>`; return; }
+  $('#detail').innerHTML = `
+    <div class="card__hd" style="margin-bottom:12px">
+      <h3 style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${s.n}</h3>
+      <span class="bar__sp"><span class="sk__src ${srcCls(s.src)}">${s.src}</span></span>
+    </div>
+    <dl class="kv">
+      <dt>用途</dt><dd>${s.use}</dd>
+      <dt>输入</dt><dd>${s.in}</dd>
+      <dt>产物</dt><dd>${s.out}</dd>
+      <dt>负责的 AI</dt><dd>${s.ai}</dd>
+      <dt>来源</dt><dd>${s.src}${s.src==='自研'?'（计入自研）':'（不计入自研）'}</dd>
+    </dl>
+    ${s.abn?`<div class="note" style="margin-top:12px"><b>异常标记 · ${s.abn}</b>：${
+      s.abn==='重复'?'与同名条目产物重叠，需先合并差异再保留一条。'
+      :s.abn==='失效'?'依赖不可用或规则过期，先停用防止被误调。'
+      :'来源字段填不出原始出处，挂起等认领补登。'}</div>`:''}
+    <div class="det__acts">
+      <button class="btn btn--primary" id="copyCall">复制调用名</button>
+      <button class="btn" id="markAbn">标为待复核</button>
+    </div>
+    <div class="note" style="margin-top:10px;font-size:10.5px" id="detMsg">五项字段齐全才算登记完成，缺一项按未登记处理。</div>`;
+  $('#copyCall').onclick = ()=>{
+    const name = s.n.replace(/（.*?）/g,'');
+    if(navigator.clipboard) navigator.clipboard.writeText('/'+name).catch(()=>{});
+    $('#detMsg').innerHTML = `已复制调用名 <b>/${name}</b>，粘到对话里即可调用。`;
+  };
+  $('#markAbn').onclick = e=>{
+    e.currentTarget.disabled = true;
+    e.currentTarget.textContent = '已加入复核';
+    $('#detMsg').innerHTML = '<b>已加入待复核队列</b>：复核时先看产物是否仍可用，再看来源字段是否填得出来。';
+  };
+}
+
+/* 分组切换 */
+$$('#fGroup button').forEach(b=>b.onclick=()=>{
+  groupBy = b.dataset.k;
+  $$('#fGroup button').forEach(x=>x.setAttribute('aria-pressed', x===b));
+  renderBoard();
+});
+/* 异常筛选 */
+$$('#fAbn .chip').forEach(b=>b.onclick=()=>{
+  abnFilter = b.dataset.k;
+  $$('#fAbn .chip').forEach(x=>x.setAttribute('aria-pressed', x===b));
+  renderBoard();
+  renderDetail();
+});
+
+/* ================= 异常清单：认领状态 ================= */
+const ST = {none:'未认领', doing:'处理中', done:'已处理'};
+const claimed = {};   /* key -> state */
+let lastClaim = '';
+
+function renderAbn(){
+  let total = 0, done = 0;
+  $('#exs').innerHTML = Object.entries(ABNS).map(([k, v])=>{
+    const tagCls = k==='重复'?'tag--warn':k==='失效'?'tag--warn':'tag--accent';
+    const items = v.items.map((it,i)=>{
+      const key = k+'|'+i;
+      const st = claimed[key] || 'none';
+      total++; if(st==='done') done++;
+      return `<div class="exi">
+        <div class="exi__t">${it.t}</div>
+        <div class="exi__m">${it.m}</div>
+        <div class="exi__ft">
+          <span class="exi__st" data-s="${st}">${ST[st]}</span>
+          <button class="exi__btn" data-key="${key}" ${st==='done'?'disabled':''}>${
+            st==='none'?'认领处理':st==='doing'?'标记已处理':'已完成'}</button>
+        </div>
+      </div>`;
+    }).join('');
+    return `<div class="ex">
+      <div class="ex__hd"><h3>${k}</h3><span class="tag ${tagCls}"><i></i>${v.items.length} 条</span></div>
+      <div class="ex__d">${v.d}</div>
+      ${items}
+      <div class="ex-progress"><span>本类进度</span><div class="bar"><i style="width:${
+        Math.round(v.items.filter((_,i)=>claimed[k+'|'+i]==='done').length / v.items.length * 100)}%"></i></div></div>
+    </div>`;
+  }).join('');
+  $('#abnSum').textContent = `${done} / ${total} 已处理`;
+
+  $$('#exs .exi__btn').forEach(b=>b.onclick=()=>{
+    const key = b.dataset.key;
+    const cur = claimed[key] || 'none';
+    claimed[key] = cur==='none' ? 'doing' : 'done';
+    renderAbn();
+  });
+}
+
+/* ================= 来源边界 ================= */
+let curSrc = 0;
+function renderSrc(){
+  $('#srcBody').innerHTML = SRC.map((s,i)=>`
+    <tr data-i="${i}" aria-selected="${i===curSrc}" style="cursor:pointer">
+      <td><b>${s.k}</b></td>
+      <td style="color:${s.canOk?'var(--accent-2)':'var(--err)'};font-weight:600">${s.can}</td>
+      <td style="color:var(--ink-2)">${s.def}</td>
+      <td style="color:var(--ink-2)">${s.act}</td>
+      <td><span class="dot ${s.stc}">${s.st}</span></td>
+    </tr>`).join('');
+  $$('#srcBody tr').forEach(tr=>tr.onclick=()=>{ curSrc = +tr.dataset.i; renderSrc(); renderSrcDetail(); });
+  renderSrcDetail();
+}
+function renderSrcDetail(){
+  const s = SRC[curSrc];
+  const list = SKILLS.filter(x=>x.src===s.k);
+  $('#srcDetail').innerHTML = `
+    <div class="card__hd"><h3>${s.k} · 判断依据</h3><span class="bar__sp">示例 ${list.length} 条</span></div>
+    <p style="font-size:12px;line-height:1.75;color:var(--ink-2)">${s.why}</p>
+    <div class="note" style="margin-top:11px;font-size:11px">
+      示例条目：${list.map(x=>x.n).join('、') || '暂无'}
+    </div>`;
+}
+
+/* ================= 导航 ================= */
+function showView(v){
+  const btn = $(`#nav button[data-v="${v}"]`);
+  if(!btn) return;
+  $$('#nav button').forEach(x=>x.setAttribute('aria-current','false'));
+  btn.setAttribute('aria-current','true');
+  $$('section[data-view]').forEach(s=>{ s.hidden = s.dataset.view!==v; });
+  $('.app__body').scrollTop = 0;
+}
+$$('#nav button').forEach(b=>b.onclick=()=>{
+  showView(b.dataset.v);
+  if(history.replaceState) history.replaceState(null,'','#'+b.dataset.v);
+});
+
+/* ================= 初始化 ================= */
+renderStats();
+renderBoard();
+renderDetail();
+renderAbn();
+renderSrc();
+const hashV = location.hash.replace('#','');
+if(hashV && $('#nav button[data-v="'+hashV+'"]')) showView(hashV);
+
+setTimeout(()=>{
+  document.querySelector('#fGroup button[data-k="src"]').click();
+}, 300);
+</script>
+</body>
+</html>

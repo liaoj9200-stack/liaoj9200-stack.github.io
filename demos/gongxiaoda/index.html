@@ -1,0 +1,700 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>工小答 · 校园知识库问答</title>
+<meta name="description" content="三层知识检索：官方制度、实时通知、学生经验。有答案给答案，有冲突按优先级采信，没有来源就拒答。">
+<link rel="stylesheet" href="../_shared/tokens.css">
+<link rel="stylesheet" href="../_shared/app.css">
+<style>
+/* ============ 提问区 ============ */
+.ask{display:flex;gap:8px;align-items:center}
+.ask .field{height:36px;font-size:13px}
+.ask .btn{height:36px;padding:0 16px;flex:none}
+.ex{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+.ex button{
+  font-size:11.5px;padding:4px 10px;border-radius:99px;
+  border:1px solid var(--line-2);color:var(--ink-2);background:var(--surface);
+  transition:border-color .16s var(--ease),background .16s var(--ease),color .16s var(--ease);
+}
+.ex button:hover{border-color:var(--accent);color:var(--accent-2);background:var(--accent-soft)}
+.ex button[data-kind="conf"]::after{content:"冲突";margin-left:5px;font-size:10px;color:var(--warn)}
+.ex button[data-kind="refuse"]::after{content:"拒答";margin-left:5px;font-size:10px;color:var(--err)}
+
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) 358px;gap:14px;align-items:start;margin-top:14px}
+@media(max-width:1180px){.grid2{grid-template-columns:1fr}}
+
+/* 检索三层 */
+.ret{display:grid;gap:8px;margin-top:2px}
+.lay{
+  border:1px solid var(--line);border-radius:var(--r-2);background:var(--surface);
+  padding:10px 12px;
+}
+.lay--hit{border-color:var(--line-2);background:var(--surface-2)}
+.lay__hd{display:flex;align-items:center;gap:8px;font-size:11.5px;font-weight:700;color:var(--ink)}
+.lay__a{
+  font-size:10px;font-weight:700;padding:1px 5px;border-radius:3px;
+  background:var(--sunken);color:var(--dim);flex:none;
+}
+.lay__a[data-a="1"]{background:var(--accent-soft);color:var(--accent-2)}
+.lay__st{margin-left:auto;font-size:10.5px;color:var(--dim);font-weight:400}
+.lay__bd{font-size:11.5px;color:var(--ink-2);line-height:1.65;margin-top:6px}
+.lay__bd .src{display:block;font-size:10.5px;color:var(--dim);margin-top:3px}
+.lay--miss .lay__bd{color:var(--dim-2)}
+
+/* 回答 */
+.ans__badge{
+  display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;
+  border-radius:99px;font-size:11.5px;font-weight:700;
+}
+.ans__badge[data-k="ok"]{background:var(--ok-soft);color:var(--ok)}
+.ans__badge[data-k="conf"]{background:var(--warn-soft);color:var(--warn)}
+.ans__badge[data-k="refuse"]{background:var(--err-soft);color:var(--err)}
+.ans__badge[data-k="weak"]{background:var(--sunken);color:var(--dim)}
+.ans__text{font-size:12.5px;color:var(--ink);line-height:1.8;margin-top:11px}
+.ans__note{margin-top:11px}
+.priority{
+  margin-top:12px;padding:9px 11px;border-radius:var(--r-2);
+  background:var(--warn-soft);font-size:11.5px;color:var(--warn);line-height:1.7;
+}
+.priority b{font-weight:700}
+.prio--err{background:var(--err-soft)!important;color:var(--err)!important}
+.cites{margin-top:13px;display:grid;gap:0}
+.cites__hd{font-size:10.5px;color:var(--dim);letter-spacing:.05em;margin-bottom:3px}
+.cite{
+  display:flex;align-items:center;gap:8px;width:100%;text-align:left;
+  font-size:11.5px;color:var(--ink-2);padding:5px 8px;border-radius:var(--r-1);
+  border:1px solid transparent;
+}
+.cite:hover{background:var(--surface-2);border-color:var(--line)}
+.cite[aria-expanded="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-2)}
+.cite i{font-style:normal;font-size:10px;color:var(--dim);flex:none}
+.cite span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cite b{font-weight:600;font-size:10px;color:var(--dim)}
+.cite__bd{
+  font-size:11px;color:var(--ink-2);line-height:1.7;
+  background:var(--surface-2);border-left:2px solid var(--line-2);
+  padding:7px 10px;border-radius:0 var(--r-1) var(--r-1) 0;margin:2px 0 6px;
+}
+
+/* 三层结构 */
+.layer{
+  display:block;width:100%;text-align:left;background:var(--surface);
+  border:1px solid var(--line);border-radius:var(--r-3);overflow:hidden;
+  margin-bottom:10px;transition:border-color .16s var(--ease),box-shadow .16s var(--ease);
+}
+.layer:hover{border-color:var(--line-2);box-shadow:var(--shadow-1)}
+.layer[aria-expanded="true"]{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.layer__top{display:flex;align-items:center;gap:12px;padding:13px 16px}
+.layer__n{
+  width:24px;height:24px;border-radius:var(--r-1);flex:none;display:grid;place-items:center;
+  background:var(--accent-soft);color:var(--accent-2);font-size:11.5px;font-weight:700;
+}
+.layer__t{font-size:13px;font-weight:700}
+.layer__t small{display:block;font-size:10.5px;font-weight:400;color:var(--dim);margin-top:1px}
+.layer__m{margin-left:auto;display:flex;gap:20px;font-size:10.5px;color:var(--dim);text-align:right}
+.layer__m b{display:block;color:var(--ink-2);font-size:11.5px;font-weight:600}
+.layer__bd{padding:0 16px 14px;display:none}
+.layer[aria-expanded="true"] .layer__bd{display:block}
+.eg{border-top:1px solid var(--line);padding-top:6px;margin-top:2px}
+.eg__r{
+  display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:14px;
+  padding:6px 2px;border-bottom:1px solid var(--line);font-size:11.5px;color:var(--ink-2);
+}
+.eg__r:last-child{border-bottom:0}
+.eg__r > *{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.eg__r i{font-style:normal;font-size:10.5px;color:var(--dim);text-align:right;font-variant-numeric:tabular-nums}
+
+/* 入库进度 */
+.sum{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.sum div{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-2);padding:9px 11px}
+.sum b{display:block;font-size:18px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}
+.sum span{font-size:10.5px;color:var(--dim)}
+.tr{display:grid;grid-template-columns:34px 1fr 92px 78px 76px;gap:8px;align-items:center}
+.tbl tbody tr{cursor:default}
+.st{display:inline-flex;align-items:center;gap:5px;font-size:11px;white-space:nowrap}
+.st::before{content:"";width:6px;height:6px;border-radius:50%;flex:none}
+.st[data-s="done"]{color:var(--ok)} .st[data-s="done"]::before{background:var(--ok)}
+.st[data-s="merge"]{color:var(--warn)} .st[data-s="merge"]::before{background:var(--warn)}
+.st[data-s="map"]{color:var(--err)} .st[data-s="map"]::before{background:var(--err)}
+.filebar{width:100%;height:5px;border-radius:99px;background:var(--sunken);overflow:hidden;margin-top:5px}
+.filebar i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.fl{display:flex;gap:4px;margin-left:auto}
+.fl button{font-size:10.5px;padding:3px 9px;border-radius:99px;color:var(--dim);border:1px solid transparent}
+.fl button:hover{background:var(--surface-2);color:var(--ink-2)}
+.fl button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent-2);font-weight:700}
+
+/* 三种出口分支指示 */
+.br{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+@media(max-width:1180px){.br{grid-template-columns:1fr}}
+.br button{
+  display:grid;grid-template-columns:14px 1fr;gap:7px;align-items:start;
+  width:100%;text-align:left;font-size:11.5px;color:var(--ink-2);
+  padding:8px 10px;border-radius:var(--r-2);border:1px solid var(--line);
+  background:var(--surface);transition:border-color .16s var(--ease),background .16s var(--ease);
+}
+.br button:hover{background:var(--surface-2);border-color:var(--line-2)}
+.br button[aria-current="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-2);font-weight:600}
+.br i{font-style:normal;font-size:10px;font-weight:700;width:14px;height:14px;border-radius:50%;display:grid;place-items:center;flex:none;margin-top:1px}
+.br button[data-b="conf"] i{background:var(--warn-soft);color:var(--warn)}
+.br button[data-b="ok"] i{background:var(--ok-soft);color:var(--ok)}
+.br button[data-b="refuse"] i{background:var(--err-soft);color:var(--err)}
+.br button b{display:block;font-size:11.5px;font-weight:700;color:var(--ink)}
+.br button[aria-current="true"] b{color:var(--accent-2)}
+.br button em{font-style:normal;font-size:10.5px;color:var(--dim);font-weight:400;line-height:1.5;display:block;margin-top:1px}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="app__side">
+    <div class="brand">
+      <div class="brand__mark">工</div>
+      <div><b>工小答</b><small>CAMPUS KB</small></div>
+    </div>
+    <nav class="nav" id="nav">
+      <div class="nav__label">工作台</div>
+      <button aria-current="true" data-v="ask"><i>⌕</i>提问演示<span class="cnt">3 层</span></button>
+      <button data-v="struct"><i>▤</i>三层知识结构<span class="cnt">3</span></button>
+      <button data-v="ingest"><i>▮</i>入库进度<span class="cnt">18</span></button>
+      <div class="nav__label">边界</div>
+      <button data-v="limit"><i>⊘</i>不做什么</button>
+    </nav>
+    <div style="margin-top:auto;padding:10px 8px 0">
+      <div class="note" style="font-size:10.5px">
+        <b>离线原型</b>：知识库为前端示例数据，检索与冲突判定在本地真实执行。
+      </div>
+    </div>
+  </aside>
+
+  <div class="app__main">
+    <header class="app__bar">
+      <span class="crumb">校园项目 / <b>工小答 · 校园知识库</b></span>
+      <span class="bar__sp"></span>
+      <span class="tag" id="stateTag"><i></i>离线原型</span>
+      <span class="tag tag--accent"><i></i>18 学院 · 19 批次</span>
+    </header>
+
+    <div class="app__body">
+      <!-- ===== 1 提问演示 ===== -->
+      <section data-view="ask">
+        <h1 class="hd">答不出，就说不知道</h1>
+        <p class="sub">
+          同一个问题，官方制度、实时通知、学生经验里可能都有说法，而且互相打架。
+          所以答复前先做三件事：分层检索、比对冲突、找到可靠来源。三层都空，就拒答。
+        </p>
+
+        <div class="sec-h"><h2>提问</h2><div class="ln"></div><span>点示例或自己输入</span></div>
+        <div class="ask">
+          <input class="field" id="q" placeholder="例如：转专业需要什么条件">
+          <button class="btn btn--primary" id="go">提问</button>
+        </div>
+        <div class="ex" id="ex"></div>
+
+        <div class="sec-h"><h2>三种出口</h2><div class="ln"></div><span id="branchHint">当前：存在冲突</span></div>
+        <div class="br" id="branches"></div>
+
+        <div class="grid2">
+          <div>
+            <div class="sec-h"><h2>三层检索过程</h2><div class="ln"></div><span id="retMeta">尚未提问</span></div>
+            <div class="card" style="padding:13px 15px">
+              <div class="ret" id="ret"></div>
+            </div>
+          </div>
+
+          <div>
+            <div class="sec-h"><h2>回答</h2><div class="ln"></div></div>
+            <div class="card" id="answer"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== 2 三层结构 ===== -->
+      <section data-view="struct" hidden>
+        <h1 class="hd">三层知识，权威级不一样</h1>
+        <p class="sub">官方制度是依据，实时通知是补充，学生经验只能当线索。三层混在一个库里，模型会把「有人说」当成「规定」。所以分层存，并按权威级采信。</p>
+
+        <div class="sec-h"><h2>三层结构</h2><div class="ln"></div><span>点一层展开样例条目</span></div>
+        <div id="layers"></div>
+
+        <div class="note">
+          <b>采信顺序：</b>官方制度 &gt; 实时通知 &gt; 学生经验。冲突时高分覆盖低分，但冲突本身要显示出来，不能悄悄选一个。
+        </div>
+      </section>
+
+      <!-- ===== 3 入库进度 ===== -->
+      <section data-view="ingest" hidden>
+        <h1 class="hd">18 个学院入库，19 个批次</h1>
+        <p class="sub">每个学院按 12 个标准文件收口，每批出一份批次报告。差在哪、差多少，逐行能看见。</p>
+
+        <div class="sec-h"><h2>入库总览</h2><div class="ln"></div></div>
+        <div class="sum" style="max-width:640px">
+          <div><b>18</b><span>学院已入库</span></div>
+          <div><b>19</b><span>批次</span></div>
+          <div><b>12</b><span>标准文件 / 学院</span></div>
+          <div><b>4</b><span>份资料待合并</span></div>
+        </div>
+
+        <div class="sec-h"><h2>逐学院状态</h2><div class="ln"></div><span id="ingMeta">共 18 个学院</span></div>
+        <div class="card" style="padding:13px 15px">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:9px">
+            <span style="font-size:12px;font-weight:700">学院清单</span>
+            <div class="fl" id="ingFilter">
+              <button data-f="all" aria-pressed="true">全部 18</button>
+              <button data-f="done" aria-pressed="false">已完成 13</button>
+              <button data-f="merge" aria-pressed="false">待合并 4</button>
+              <button data-f="map" aria-pressed="false">未映射 1</button>
+            </div>
+          </div>
+          <table class="tbl">
+            <thead><tr>
+              <th style="width:34px">#</th><th>学院</th><th style="width:92px">批次</th>
+              <th style="width:78px">标准文件</th><th style="width:76px">状态</th>
+            </tr></thead>
+            <tbody id="ingRows"></tbody>
+          </table>
+        </div>
+
+        <div class="grid2" style="margin-top:16px">
+          <div class="note">
+            <b>两个缺口写清楚：</b>1 个批次还没映射到学院（学院名与实际归属对不上，需教务处确认）；4 份资料待合并（同学院重复提交，正在做去重）。
+          </div>
+          <div class="card" style="padding:13px 15px">
+            <div style="font-size:11.5px;color:var(--ink-2);line-height:1.7">
+              每批量：<b>12 个标准文件</b>（培养方案、课程大纲、考试安排、学籍规定、奖助细则、转专业办法、辅修办法、实习规定、毕业要求、学位细则、表格模板、通知汇总）<b>+ 1 份批次报告</b>。
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== 4 边界 ===== -->
+      <section data-view="limit" hidden>
+        <h1 class="hd">没核验的，就写在页面上</h1>
+        <p class="sub">知识库做完了和知识库可信，是两件事。下面这些还没做完，就不假装做完了。</p>
+
+        <div class="sec-h"><h2>明确边界</h2><div class="ln"></div></div>
+        <div class="card">
+          <table class="tbl">
+            <thead><tr><th style="width:180px">边界</th><th style="width:150px">现状</th><th>影响与处理</th></tr></thead>
+            <tbody>
+              <tr><td><b>问答准确性未全量核验</b></td><td><span class="dot dot--warn">抽检，未全量</span></td>
+                  <td>抽样比对官方文件，发现偏差即下线该条目。答复一律附引用来源，让人能自己核。</td></tr>
+              <tr><td><b>未全量核验学生使用</b></td><td><span class="dot dot--warn">小范围试用</span></td><td>只在部分学院开放，未统计到全覆盖的使用数据。不拿试用反馈当结论。</td></tr>
+              <tr><td><b>学生经验层未做事实核验</b></td><td><span class="dot dot--warn">标注「未核验」</span></td><td>仅作线索，不作为答复依据；与官方冲突时明确标出并舍弃。</td></tr>
+              <tr><td><b>实时通知有时效窗口</b></td><td><span class="dot dot--ok">按发布日期标</span></td><td>过期通知自动降权，答复里带发布日期，避免拿旧通知当现行规定。</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="grid2" style="margin-top:16px">
+          <div class="card">
+            <div class="card__hd"><h3>已经做到的</h3></div>
+            <ul style="display:grid;gap:8px;font-size:12px;color:var(--ink-2)">
+              <li class="dot dot--ok">18 个学院、19 批次入库，每院 12 个标准文件</li>
+              <li class="dot dot--ok">三层知识分开存储，按权威级采信</li>
+              <li class="dot dot--ok">无来源时拒答，并给出转人工渠道</li>
+              <li class="dot dot--ok">答复逐条附引用，来源可展开</li>
+            </ul>
+          </div>
+          <div class="note">
+            <b>为什么拒答比编一个更划算：</b>编错一次，学生会拿它去办手续，代价由学生承担。拒答只多打一个电话，代价由系统承担。
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ---------------- 知识条目（前端示例数据） ---------------- */
+const LAYER_DEF = {
+  official:{name:'官方制度层', auth:1, st:'权威依据'},
+  notice:{name:'实时通知层', auth:2, st:'时效补充'},
+  exp:{name:'学生经验层', auth:3, st:'仅线索'}
+};
+
+const QA = [
+  {
+    q:'转专业需要什么条件',
+    kws:['转专业','转系','换专业'],
+    kind:'conf',
+    hits:{
+      official:{
+        title:'《本科生转专业管理办法》第 4 条',
+        text:'第一学年 GPA 排名本专业前 20%，且无不及格课程；须通过转入学院组织的笔试与面试。',
+        meta:'2025.09 修订 · 教务处'
+      },
+      notice:{
+        title:'教务处通知（2026-11-28）',
+        text:'本学期转专业申请窗口为 12 月 8 日至 12 月 19 日，逾期不再受理。',
+        meta:'2026.11.28 · 教务处'
+      },
+      exp:{
+        title:'学生经验 · 3 条帖子',
+        text:'有帖子说「绩点 3.0 也能转，主要看面试」，与制度门槛不一致，未核验。',
+        meta:'2026.04—2026.10 · 论坛',
+        conflict:true
+      }
+    },
+    answer:'需要同时满足两条：第一学年 GPA 在本专业前 20%、无不及格课程；并在 12 月 8 日至 12 月 19 日的窗口内提交申请，通过转入学院的笔试与面试。',
+    conflictNote:'学生经验层说「绩点 3.0 也能转」，与官方制度的前 20% 门槛冲突。按权威级采信官方制度，学生经验不进入答复。',
+    cites:['official','notice']
+  },
+  {
+    q:'补考成绩什么时候录入',
+    kws:['补考','成绩','录入','什么时候出分'],
+    kind:'ok',
+    hits:{
+      official:{
+        title:'《课程考核与成绩管理办法》第 9 条',
+        text:'补考成绩由任课教师在考试结束后两周内录入教务系统。',
+        meta:'2025.03 修订 · 教务处'
+      },
+      notice:{
+        title:'教务通知（2026-12-05）',
+        text:'本学期补考成绩统一于 12 月 20 日前完成录入，学生可在教务系统查询。',
+        meta:'2026.12.05 · 教务处'
+      },
+      exp:null
+    },
+    answer:'本学期补考成绩在 12 月 20 日前完成录入。制度上的一般要求是考试结束后两周内，本次通知给出了具体日期，以通知为准。',
+    cites:['notice','official']
+  },
+  {
+    q:'四六级报名什么时候截止',
+    kws:['四六级','四级','六级','报名','CET'],
+    kind:'ok',
+    hits:{
+      official:null,
+      notice:{
+        title:'考试中心通知（2026-11-30）',
+        text:'2026 年下半年四六级报名截止 12 月 12 日 18:00，逾期不补报。',
+        meta:'2026.11.30 · 考试中心'
+      },
+      exp:null
+    },
+    answer:'2026 年下半年四六级报名截止 12 月 12 日 18:00，逾期不补报。这条只来自考试中心通知，制度层没有对应条目。',
+    cites:['notice']
+  },
+  {
+    q:'计算机学院保研率',
+    kws:['保研','推免','保研率','推免率'],
+    kind:'weak',
+    hits:{
+      official:null,
+      notice:null,
+      exp:{
+        title:'学生经验 · 5 条帖子',
+        text:'有说 30% 左右，也有说 25%，数字互相不一致，且没有官方公示文件支撑。',
+        meta:'2026.03—2026.11 · 论坛'
+      }
+    },
+    answer:'知识库里只有学生经验层的说法，数字互相不一致（25%—30%），没有官方公示文件。这不算一个能用的答复。',
+    weakNote:'仅命中学生经验层，权威级最低且内容自相矛盾，不作为结论输出。建议查学院推免公示或咨询学院教务办。',
+    cites:['exp']
+  },
+  {
+    q:'宿舍能装空调吗',
+    kws:['空调','宿舍','装空调','电器'],
+    kind:'refuse',
+    hits:{ official:null, notice:null, exp:null },
+    answer:'',
+    refuseNote:'这个问题我没有找到可靠来源。三层知识库里都没有对应条目，建议咨询后勤管理处或所在学院辅导员。'
+  },
+  {
+    q:'图书馆开放到几点',
+    kws:['图书馆','开放时间','几点关','闭馆'],
+    kind:'ok',
+    hits:{
+      official:{
+        title:'《图书馆管理办法》第 2 条',
+        text:'正常教学周开放时间为 7:30—22:30。',
+        meta:'2024.09 修订 · 图书馆'
+      },
+      notice:{
+        title:'图书馆通知（2026-12-01）',
+        text:'期末考试周（12 月 15 日起）延长至 23:30 闭馆，元旦当天闭馆。',
+        meta:'2026.12.01 · 图书馆'
+      },
+      exp:null
+    },
+    answer:'正常教学周 7:30—22:30；12 月 15 日进入期末考试周后延长至 23:30 闭馆。元旦当天闭馆。',
+    cites:['notice','official']
+  }
+];
+
+/* ---------------- 检索 + 采信 ---------------- */
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const ORDER = ['official','notice','exp'];
+
+function retrieve(text){
+  const scores = QA.map(item=>{
+    let s = 0;
+    if(text.includes(item.q.slice(0,4))) s += 2;
+    item.kws.forEach(k=>{ if(text.includes(k)) s += k.length>=3?3:2; });
+    return {item, s};
+  }).sort((a,b)=>b.s-a.s);
+  const best = scores[0];
+  if(!best || best.s < 2) return {type:'miss', item:null, hits:{official:null,notice:null,exp:null}, score:0};
+  const hits = best.item.hits;
+  const present = ORDER.filter(k=>hits[k]);
+  let type;
+  if(!present.length) type='refuse';
+  else if(hits.exp && hits.exp.conflict) type='conf';
+  else if(present.length===1 && present[0]==='exp') type='weak';
+  else type='ok';
+  return {type, item:best.item, hits, score:best.s};
+}
+
+let lastCite = null;
+
+function renderRetrieval(r, text){
+  const layers = ORDER.map(k=>{
+    const h = r.hits[k];
+    const d = LAYER_DEF[k];
+    return `
+      <div class="lay ${h?'lay--hit':'lay--miss'}">
+        <div class="lay__hd">
+          <span class="lay__a" data-a="${d.auth}">权威 ${d.auth}</span>
+          ${d.name}
+          <span class="lay__st">${h?'命中 1 条':'未命中'}</span>
+        </div>
+        <div class="lay__bd">${h
+          ? `${h.text}<span class="src">${h.title} · ${h.meta}${h.conflict?' · 与官方不一致':''}</span>`
+          : '该层没有与此问题相关的条目'}</div>
+      </div>`;
+  }).join('');
+  $('#ret').innerHTML = layers;
+  $('#retMeta').textContent = r.item ? ('「'+text+'」检索完成 · 命中 '+ORDER.filter(k=>r.hits[k]).length+'/3 层') : ('「'+text+'」三层均未命中');
+}
+
+const KIND_LABEL = {ok:'有答案', conf:'存在冲突', weak:'来源不足', refuse:'拒答', miss:'拒答'};
+
+function renderAnswer(r, text){
+  const host = $('#answer');
+  const kind = r.type;
+  const label = KIND_LABEL[kind];
+
+  if(kind==='refuse' || kind==='miss'){
+    host.innerHTML = `
+      <div style="display:flex;align-items:center;gap:9px">
+        <span class="ans__badge" data-k="refuse">拒答</span>
+        <span style="font-size:10.5px;color:var(--dim)">不输出无来源的答案</span>
+      </div>
+      <p class="ans__text">这个问题我没有找到可靠来源，建议咨询教务处。</p>
+      <div class="priority prio--err">
+        <b>为什么拒答：</b>官方制度层、实时通知层、学生经验层都没有命中条目。
+        在这种情况下编一个答案，学生拿去办手续的代价由学生承担。
+      </div>
+      <div class="cites">
+        <div class="cites__hd">建议渠道</div>
+        <div style="font-size:11.5px;color:var(--ink-2);line-height:1.8">
+          教务处（学籍与成绩） · 后勤管理处（宿舍与设施） · 所在学院辅导员
+        </div>
+      </div>`;
+    return;
+  }
+
+  const badgeK = {ok:'ok', conf:'conf', weak:'weak'}[kind];
+  const cites = (r.item.cites||[]).map(k=>{
+    const h = r.hits[k];
+    return `
+      <button class="cite" data-c="${k}" aria-expanded="false">
+        <i>${LAYER_DEF[k].auth}</i>
+        <span>${h.title}</span>
+        <b>${LAYER_DEF[k].name}</b>
+      </button>
+      <div class="cite__bd" data-b="${k}" hidden>${h.text}<br><span style="color:var(--dim)">${h.meta}</span></div>`;
+  }).join('');
+
+  host.innerHTML = `
+    <div style="display:flex;align-items:center;gap:9px">
+      <span class="ans__badge" data-k="${badgeK}">${label}</span>
+      <span style="font-size:10.5px;color:var(--dim)">采信 ${kind==='weak'?'无':LAYER_DEF[(r.item.cites||[])[0]].name}</span>
+    </div>
+    <p class="ans__text">${r.item.answer}</p>
+    ${kind==='conf' ? `<div class="priority"><b>冲突提示：</b>${r.item.conflictNote}</div>` : ''}
+    ${kind==='weak' ? `<div class="priority"><b>来源不足：</b>${r.item.weakNote}</div>` : ''}
+    <div class="cites">
+      <div class="cites__hd">引用来源（点开看原文）</div>
+      ${cites}
+    </div>`;
+
+  host.querySelectorAll('.cite').forEach(b=>b.onclick=()=>{
+    const k = b.dataset.c;
+    const bd = host.querySelector('[data-b="'+k+'"]');
+    const open = b.getAttribute('aria-expanded')==='true';
+    host.querySelectorAll('.cite').forEach(x=>x.setAttribute('aria-expanded','false'));
+    host.querySelectorAll('.cite__bd').forEach(x=>x.hidden=true);
+    if(!open){ b.setAttribute('aria-expanded','true'); bd.hidden=false; }
+  });
+}
+
+const BRANCHES = [
+  {k:'ok',    i:'答', t:'有答案',  d:'权威层命中且无冲突，直接引用来源作答', qi:1},
+  {k:'conf',  i:'!',  t:'有冲突',  d:'三层说法不一致，显示冲突并按权威级采信', qi:0},
+  {k:'refuse',i:'✕',  t:'拒答',    d:'三层都没有条目，不给答案，只给渠道', qi:4}
+];
+
+function renderBranches(cur){
+  const key = cur==='weak' ? 'refuse' : cur==='miss' ? 'refuse' : cur;
+  $('#branchHint').textContent = cur==='weak'
+    ? '当前：来源不足 → 按拒答处理'
+    : '当前：' + ({ok:'有答案', conf:'存在冲突', refuse:'拒答'}[key]||'—');
+  $('#branches').innerHTML = BRANCHES.map(b=>`
+    <button data-b="${b.k}" data-qi="${b.qi}" aria-current="${b.k===key}">
+      <i>${b.i}</i>
+      <span><b>${b.t}</b><em>${b.d}</em></span>
+    </button>`).join('');
+  $$('#branches button').forEach(btn=>btn.onclick=()=>{
+    const it = QA[+btn.dataset.qi];
+    $('#q').value = it.q;
+    ask(it.q);
+    $('.app__body').scrollTop = 0;
+  });
+}
+
+function ask(text){
+  if(!text.trim()) return;
+  const r = retrieve(text);
+  renderRetrieval(r, text);
+  renderAnswer(r, text);
+  renderBranches(r.type);
+}
+
+/* 示例问题 */
+$('#ex').innerHTML = QA.map((it,i)=>`<button data-i="${i}" data-kind="${it.kind}">${it.q}</button>`).join('');
+$$('#ex button').forEach(b=>b.onclick=()=>{
+  const it = QA[+b.dataset.i];
+  $('#q').value = it.q;
+  ask(it.q);
+});
+
+$('#go').onclick = ()=>{
+  const el = $('#q');
+  if(!el.value.trim()){
+    el.style.borderColor='var(--err)';
+    el.style.boxShadow='0 0 0 3px var(--err-soft)';
+    setTimeout(()=>{el.style.borderColor='';el.style.boxShadow='';},1200);
+    el.focus();
+    return;
+  }
+  ask(el.value.trim());
+};
+$('#q').addEventListener('keydown', e=>{ if(e.key==='Enter') $('#go').click(); });
+
+/* ---------------- 三层结构 ---------------- */
+const STRUCT = [
+  {
+    n:'01', t:'官方制度层', d:'学校发布的办法、条例、细则，答复的依据',
+    src:'教务处 / 学院官网制度文件', time:'长期有效，修订才变', auth:'权威 1',
+    items:[['《本科生转专业管理办法》','2025.09 修订'],['《课程考核与成绩管理办法》','2025.03 修订'],['《图书馆管理办法》','2024.09 修订']]
+  },
+  {
+    n:'02', t:'实时通知层', d:'有明确有效期的通知，补充制度没写到的具体日期',
+    src:'教务处 / 考试中心 / 图书馆通知', time:'按发布日期降权，过期不算现行', auth:'权威 2',
+    items:[['转专业申请窗口通知','2026.11.28'],['补考成绩录入通知','2026.12.05'],['四六级报名截止通知','2026.11.30']]
+  },
+  {
+    n:'03', t:'学生经验层', d:'论坛与班级群里的说法，只当线索，不当依据',
+    src:'学生论坛 / 班级群整理', time:'不保证时效，不保证真实', auth:'权威 3',
+    items:[['转专业的实际难度','3 条帖子'],['计算机学院保研率','5 条帖子，数字不一'],['宿舍好物与设施','12 条帖子']]
+  }
+];
+$('#layers').innerHTML = STRUCT.map((l,i)=>`
+  <button class="layer" data-i="${i}" aria-expanded="false">
+    <div class="layer__top">
+      <span class="layer__n">${l.n}</span>
+      <span class="layer__t">${l.t}<small>${l.d}</small></span>
+      <span class="layer__m">
+        <span>来源<b>${l.src}</b></span>
+        <span>时效<b>${l.time}</b></span>
+        <span>权威级<b>${l.auth}</b></span>
+      </span>
+    </div>
+    <div class="layer__bd">
+      <div class="eg">
+        ${l.items.map(it=>`<div class="eg__r"><span>${it[0]}</span><i>${it[1]}</i></div>`).join('')}
+      </div>
+    </div>
+  </button>`).join('');
+$$('#layers .layer').forEach(b=>b.onclick=()=>{
+  const open = b.getAttribute('aria-expanded')==='true';
+  $$('#layers .layer').forEach(x=>x.setAttribute('aria-expanded','false'));
+  b.setAttribute('aria-expanded', open?'false':'true');
+});
+
+/* ---------------- 入库进度 ---------------- */
+const COLLEGES = [
+  ['计算机学院','第 19 批次','done',12],
+  ['机械工程学院','第 17 批次','done',12],
+  ['外国语学院','第 16 批次','done',12],
+  ['经济管理学院','第 18 批次 · 第 15 批次','done',12],
+  ['材料科学与工程学院','第 14 批次','done',12],
+  ['数学与统计学院','第 13 批次','done',12],
+  ['物理与电子学院','第 12 批次','done',12],
+  ['化学化工学院','第 11 批次','done',12],
+  ['土木工程学院','第 10 批次','done',12],
+  ['建筑学院','第 9 批次','done',12],
+  ['法学院','第 8 批次','done',12],
+  ['人文学院','第 7 批次','done',12],
+  ['新闻传播学院','第 6 批次','done',12],
+  ['艺术学院','第 5 批次','done',12],
+  ['生命科学学院','第 4 批次','merge',11],
+  ['环境学院','第 3 批次','merge',10],
+  ['体育学院','第 2 批次','merge',11],
+  ['马克思主义学院','第 1 批次','map',0]
+];
+const ST_LABEL = {done:'已完成', merge:'待合并', map:'未映射'};
+let ingFilter = 'all';
+
+function renderIng(){
+  const list = ingFilter==='all' ? COLLEGES : COLLEGES.filter(c=>c[2]===ingFilter);
+  $('#ingRows').innerHTML = list.map((c,i)=>`
+    <tr>
+      <td class="mono">${String(COLLEGES.indexOf(c)+1).padStart(2,'0')}</td>
+      <td><b>${c[0]}</b></td>
+      <td style="font-size:11px;color:var(--dim)">${c[1]}</td>
+      <td>
+        <span style="font-size:11.5px;font-variant-numeric:tabular-nums">${c[3]} / 12</span>
+        <div class="filebar"><i style="width:${c[3]/12*100}%"></i></div>
+      </td>
+      <td><span class="st" data-s="${c[2]}">${ST_LABEL[c[2]]}</span></td>
+    </tr>`).join('');
+  $('#ingMeta').textContent = '显示 ' + list.length + ' 个学院';
+}
+$$('#ingFilter button').forEach(b=>b.onclick=()=>{
+  ingFilter = b.dataset.f;
+  $$('#ingFilter button').forEach(x=>x.setAttribute('aria-pressed', x===b));
+  renderIng();
+});
+
+/* ---------------- 导航 ---------------- */
+function goView(v){
+  const btn = $$('#nav button').find(x=>x.dataset.v===v);
+  if(!btn) return;
+  $$('#nav button').forEach(x=>x.setAttribute('aria-current','false'));
+  btn.setAttribute('aria-current','true');
+  $$('section[data-view]').forEach(s=>s.hidden = s.dataset.view!==v);
+  $('.app__body').scrollTop = 0;
+}
+$$('#nav button').forEach(b=>b.onclick=()=>goView(b.dataset.v));
+
+/* ---------------- 初始化 ---------------- */
+renderIng();
+const qs = new URLSearchParams(location.search);
+const preset = Math.min(QA.length-1, Math.max(0, parseInt(qs.get('ask'),10)||0));
+$('#q').value = QA[preset].q;
+ask(QA[preset].q);
+goView(qs.get('v')||'ask');
+
+/* 深链接：?open=n 展开第 n 层 */
+const _open = qs.get('open');
+if(_open!==null){
+  const lb = $$('#layers .layer')[+_open||0];
+  if(lb) lb.setAttribute('aria-expanded','true');
+}
+</script>
+</body>
+</html>
