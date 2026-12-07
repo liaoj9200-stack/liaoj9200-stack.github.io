@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI 新媒体流量驾驶舱 · 廖嘉怡</title>
+<meta name="description" content="把选题、取材、生产、审核、复盘收束成 4 类业务对象与 5 条处理闭环的可交互原型。">
+<link rel="stylesheet" href="../_shared/tokens.css">
+<link rel="stylesheet" href="../_shared/app.css">
+<style>
+/* 驾驶舱专有：对象卡 + 产线 + 门禁 */
+.objs{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.obj{
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r-3);
+  padding:13px 14px;cursor:pointer;text-align:left;
+  transition:border-color .16s var(--ease),box-shadow .16s var(--ease),transform .16s var(--ease);
+}
+.obj:hover{border-color:var(--line-2);box-shadow:var(--shadow-1);transform:translateY(-1px)}
+.obj[aria-current="true"]{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.obj__n{font-size:10.5px;color:var(--dim);letter-spacing:.05em;margin-bottom:7px}
+.obj__t{font-size:14px;font-weight:700;margin-bottom:3px}
+.obj__d{font-size:11px;color:var(--dim);line-height:1.55;min-height:34px}
+.obj__m{
+  display:flex;gap:12px;margin-top:10px;padding-top:9px;
+  border-top:1px solid var(--line);font-size:11px;color:var(--dim);
+}
+.obj__m b{color:var(--ink);font-size:12.5px;font-variant-numeric:tabular-nums}
+
+/* 产线 */
+.line{display:flex;align-items:stretch;gap:0;margin-top:2px;overflow-x:auto;padding:4px 0 6px}
+.stg{
+  flex:1;position:relative;padding:11px 12px 11px 20px;
+  background:var(--surface-2);border:1px solid var(--line);
+  border-left:0;font-size:11.5px;cursor:pointer;text-align:left;
+  transition:background .18s var(--ease),color .18s var(--ease);
+  min-width:0;
+}
+.stg:first-child{border-left:1px solid var(--line);border-radius:var(--r-2) 0 0 var(--r-2);padding-left:13px}
+.stg:last-child{border-radius:0 var(--r-2) var(--r-2) 0}
+.stg::before{
+  content:"";position:absolute;left:-5px;top:50%;width:9px;height:9px;
+  margin-top:-4.5px;background:var(--surface-2);
+  border:1px solid var(--line);border-left:0;border-bottom:0;
+  transform:rotate(45deg);z-index:1;
+}
+.stg:first-child::before{display:none}
+.stg b{display:block;font-size:12px;font-weight:700;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stg span{display:block;font-size:10.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stg:hover{background:var(--surface)}
+.stg:hover::before{background:var(--surface)}
+.stg[aria-current="true"]{background:var(--accent-soft);border-color:var(--accent)}
+.stg[aria-current="true"]::before{background:var(--accent-soft);border-color:var(--accent)}
+.stg[aria-current="true"] b{color:var(--accent-2)}
+.stg[aria-current="true"] span{color:var(--accent)}
+
+/* 门禁 */
+.gates{display:grid;gap:7px;margin-top:4px}
+.gate{
+  display:grid;grid-template-columns:20px 1fr auto;gap:10px;align-items:center;
+  padding:9px 11px;border:1px solid var(--line);border-radius:var(--r-2);
+  background:var(--surface);font-size:12px;
+}
+.gate__i{
+  width:18px;height:18px;border-radius:50%;display:grid;place-items:center;
+  font-size:9.5px;font-weight:700;flex:none;
+  background:var(--surface-2);color:var(--dim);border:1px solid var(--line-2);
+}
+.gate.is-ok .gate__i{background:var(--ok);border-color:var(--ok);color:#fff}
+.gate.is-now .gate__i{background:var(--accent);border-color:var(--accent);color:#fff}
+.gate.is-wait{opacity:.62}
+.gate b{font-weight:600}
+.gate small{display:block;font-size:10.5px;color:var(--dim);margin-top:1px}
+
+/* 两栏 */
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 336px;gap:14px;margin-top:16px;align-items:start}
+@media(max-height:900px){.app__body{padding-bottom:60px}}
+@media(max-width:1180px){.cols{grid-template-columns:1fr}}
+.sec-h{
+  display:flex;align-items:center;gap:9px;margin:18px 0 10px;
+}
+.sec-h h2{font-size:12.5px;font-weight:700;letter-spacing:.02em}
+.sec-h .ln{flex:1;height:1px;background:var(--line)}
+.sec-h span{font-size:10.5px;color:var(--dim)}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="app__side">
+    <div class="brand">
+      <div class="brand__mark">驾</div>
+      <div><b>流量驾驶舱</b><small>CONTENT OPS</small></div>
+    </div>
+    <nav class="nav" id="nav">
+      <div class="nav__label">工作台</div>
+      <button aria-current="true" data-v="board"><i>▦</i>业务对象<span class="cnt">4</span></button>
+      <button data-v="pipeline"><i>⇉</i>处理产线<span class="cnt">5</span></button>
+      <button data-v="gate"><i>◈</i>交付门禁<span class="cnt">5</span></button>
+      <div class="nav__label">边界</div>
+      <button data-v="bound"><i>⊘</i>不做什么</button>
+    </nav>
+    <div style="margin-top:auto;padding:10px 8px 0">
+      <div class="note" style="font-size:10.5px">
+        <b>离线原型</b>：未连接业务数据，页面为空态不代表功能缺失。
+      </div>
+    </div>
+  </aside>
+
+  <div class="app__main">
+    <header class="app__bar">
+      <span class="crumb">太擎智能 · 客户交付 / <b>AI 新媒体流量驾驶舱</b></span>
+      <span class="bar__sp"></span>
+      <span class="tag" id="stateTag"><i></i>离线空态</span>
+      <span class="tag tag--accent"><i></i>2026.08 — 10</span>
+    </header>
+
+    <div class="app__body">
+      <!-- ===== 视图 1：业务对象 ===== -->
+      <section data-view="board">
+        <h1 class="hd">四类业务对象，一条处理路径</h1>
+        <p class="sub">
+          内容团队要在选题、取材、生产、审核和复盘之间反复切换。步骤一分散，重复劳动就多，出了问题也定位不到是哪一环。
+          我把它们收成 4 类对象——点开任意一张看它承载什么状态、卡在哪一步。
+        </p>
+
+        <div class="sec-h"><h2>业务对象</h2><div class="ln"></div><span>点选查看详情</span></div>
+        <div class="objs" id="objs"></div>
+
+        <div class="cols">
+          <div>
+            <div class="sec-h"><h2>产线五个环节</h2><div class="ln"></div><span id="lineHint">当前对象在这条线上的位置</span></div>
+            <div class="line" id="line"></div>
+
+            <div class="sec-h"><h2 id="detailTitle">对象详情</h2><div class="ln"></div></div>
+            <div class="card" id="detail"></div>
+          </div>
+
+          <div>
+            <div class="sec-h"><h2>交付门禁</h2><div class="ln"></div></div>
+            <div class="gates" id="gates"></div>
+            <div class="note" style="margin-top:12px">
+              <b>为什么门禁要五道：</b>只看「做完了」等于没验收。需求冻结、实现完成、自动化验证、人工验证、交付发布，
+              每一道卡的是不同性质的问题；合并任何两道，都会让某一类问题漏过去。
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== 视图 2：产线 ===== -->
+      <section data-view="pipeline" hidden>
+        <h1 class="hd">五个环节，每一步产出什么</h1>
+        <p class="sub">同一份内容从选题走到复盘，经过五个环节。每个环节有明确输入、产出与失败兜底——点环境看细节。</p>
+        <div class="sec-h"><h2>处理产线</h2><div class="ln"></div><span>5 个环节</span></div>
+        <div class="line" id="line2"></div>
+        <div class="card" style="margin-top:14px" id="pipeDetail"></div>
+      </section>
+
+      <!-- ===== 视图 3：门禁 ===== -->
+      <section data-view="gate" hidden>
+        <h1 class="hd">五道门禁，逐门过才算可发布</h1>
+        <p class="sub">门禁不是流程装饰。每一道卡不同性质的问题，任何一道没过都不进入下一道。</p>
+        <div class="sec-h"><h2>门禁清单</h2><div class="ln"></div><span>点选查看判断标准</span></div>
+        <div class="gates" id="gates2"></div>
+        <div class="card" style="margin-top:14px" id="gateDetail"></div>
+      </section>
+
+      <!-- ===== 视图 4：边界 ===== -->
+      <section data-view="bound" hidden>
+        <h1 class="hd">明确不做的三件事</h1>
+        <p class="sub">交付方案里写清「不代拍、不代发、不驻场」，是为了让客户在签之前就知道我做到哪、从哪里开始是他的事。</p>
+        <div class="sec-h"><h2>不做清单</h2><div class="ln"></div></div>
+        <div class="card">
+          <table class="tbl">
+            <thead><tr><th style="width:150px">不做</th><th style="width:190px">为什么</th><th>谁来接</th></tr></thead>
+            <tbody>
+              <tr><td><b>不代客户拍板</b></td><td>存量流程是否保留属于业务判断</td><td>客户业务方；我只给「保留／叠加／重构」三档</td></tr>
+              <tr><td><b>不代发内容</b></td><td>发布不可撤回，且涉及平台规则</td><td>客户运营；工具只到「待审」状态</td></tr>
+              <tr><td><b>不驻场写代码</b></td><td>交付的是产品定义与验收标准</td><td>客户工程；我出需求、对象与状态规则</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="sec-h"><h2>交付了什么 / 还差什么</h2><div class="ln"></div></div>
+        <div class="cols" style="margin-top:0">
+          <div class="card">
+            <div class="card__hd"><h3>已交付</h3></div>
+            <ul style="display:grid;gap:8px;font-size:12px;color:var(--ink-2)">
+              <li class="dot dot--ok">可运行的本地工作台原型</li>
+              <li class="dot dot--ok">需求文档与验收文档</li>
+              <li class="dot dot--ok">业务对象与状态规则</li>
+              <li class="dot dot--ok">12 张 UI 参考图落成 React 原型</li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="card__hd"><h3>未完成（照实写）</h3></div>
+            <ul style="display:grid;gap:8px;font-size:12px;color:var(--ink-2)">
+              <li class="dot dot--warn">真实用户试用</li>
+              <li class="dot dot--warn">独立机器安装验收</li>
+              <li class="dot dot--warn">同事流程迁移</li>
+              <li class="dot dot--warn">稳定的数据回流采集管道</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ---------------- 真实数据 ---------------- */
+const OBJECTS = [
+  {
+    n:'01', t:'选题', d:'一个待验证的内容方向：人群、平台、切入点、预期效果。',
+    state:'待评估 → 已立项 → 已排期', metric:[['来源渠道','4'],['评估维度','3']],
+    stage:0,
+    io:{
+      in:'运营提报的方向、平台热点、过往数据',
+      out:'立项的选题单：人群 / 平台 / 切入点 / 预期指标',
+      fail:'无人认领的选题 72h 后自动归档，不占排期'
+    },
+    why:'选题是唯一一个「错了会浪费全团队」的环节。所以它必须带预期指标，否则复盘时无法判断是判断错了还是执行错了。'
+  },
+  {
+    n:'02', t:'素材', d:'一条内容需要用的原片、图片、授权凭证与出处。',
+    state:'待采集 → 已入库 → 已授权', metric:[['必备字段','5'],['授权状态','3']],
+    stage:1,
+    io:{
+      in:'选题单确定的取材方向',
+      out:'素材条目：原片、出处、授权状态、可用范围',
+      fail:'授权不明的一律标灰不可用，不靠人记'
+    },
+    why:'素材授权是最容易在交付后才爆的问题。把「授权状态」做成字段而不是备注，是为了让它在生产环节就被拦住，而不是等发布前才发现。'
+  },
+  {
+    n:'03', t:'成品', d:'一条已生产、待审的内容：成片、字幕、封面与说明文案。',
+    state:'制作中 → 待审 → 已通过 / 已退回', metric:[['审核项','4'],['退回原因类','3']],
+    stage:2,
+    io:{
+      in:'已授权素材 + 选题单确定的切入点',
+      out:'待审成品：成片 / 字幕 / 封面 / 文案',
+      fail:'退回必须选原因类，不能只写「不行」'
+    },
+    why:'审核意见如果只是「这条不行」，改的人只能猜。把退回原因做成必填的有限选项，第二次就能改对，而不是来回三轮。'
+  },
+  {
+    n:'04', t:'复盘', d:'一条已发布内容的效果记录：实际数据、归因、可复用结论。',
+    state:'待回收数据 → 已归因 → 已沉淀', metric:[['归因层级','2'],['复用产出','2']],
+    stage:4,
+    io:{
+      in:'已发布内容的平台数据',
+      out:'归因结论 + 可复用的选题或模板线索',
+      fail:'数据缺口的先标记，不拿估算数凑'
+    },
+    why:'复盘的价值不在「这条好不好」，而在「下一个选题该怎么改」。所以复盘必须能反向产出选题线索，否则它只是个报表。'
+  }
+];
+
+const STAGES = [
+  {t:'选题立项', d:'定人群与切入点', who:'运营提报 · 产品评'},
+  {t:'素材采集', d:'出处与授权入库', who:'运营采集 · 授权核验'},
+  {t:'内容生产', d:'成片与字幕', who:'制作 · 按选题单执行'},
+  {t:'审核发布', d:'过四类审核项', who:'审核人 · 退回需选原因'},
+  {t:'数据复盘', d:'归因并沉淀', who:'运营 · 产出复用线索'}
+];
+
+const GATES = [
+  {t:'需求冻结', d:'范围与不做清单双方确认', st:'ok'},
+  {t:'实现完成', d:'四类对象与状态规则可跑', st:'ok'},
+  {t:'自动化验证', d:'权限、采纳、重开可读、备份四项自测', st:'ok'},
+  {t:'人工验证', d:'按验收文档逐条核对', st:'now'},
+  {t:'交付发布', d:'客户签字后进入交付', st:'wait'}
+];
+
+/* ---------------- 渲染 ---------------- */
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+let curObj = 0, curStage = 0;
+
+function renderObjs(){
+  $('#objs').innerHTML = OBJECTS.map((o,i)=>`
+    <button class="obj" data-i="${i}" aria-current="${i===curObj}">
+      <div class="obj__n">对象 ${o.n}</div>
+      <div class="obj__t">${o.t}</div>
+      <div class="obj__d">${o.d}</div>
+      <div class="obj__m">${o.metric.map(([k,v])=>`<div>${k}<br><b>${v}</b></div>`).join('')}</div>
+    </button>`).join('');
+  $$('#objs .obj').forEach(b=>b.onclick=()=>{curObj=+b.dataset.i;curStage=OBJECTS[curObj].stage;renderObjs();renderLine('#line');renderDetail();});
+}
+
+function renderLine(sel){
+  const html = STAGES.map((s,i)=>`
+    <button class="stg" data-i="${i}" aria-current="${i===curStage}">
+      <b>${i+1}. ${s.t}</b><span>${s.d}</span>
+    </button>`).join('');
+  const host = $(sel);
+  if(!host) return;
+  host.innerHTML = html;
+  host.querySelectorAll('.stg').forEach(b=>b.onclick=()=>{
+    curStage = +b.dataset.i;
+    renderLine('#line'); renderLine('#line2');
+    renderDetail(); renderPipeDetail();
+    const o = OBJECTS[curObj];
+    $('#lineHint').textContent = curStage===o.stage ? '当前对象停在这一步' : '当前对象在「'+OBJECTS[curObj].t+'」环节';
+  });
+}
+
+function renderDetail(){
+  const o = OBJECTS[curObj];
+  $('#detailTitle').textContent = o.t + ' · 详情';
+  $('#detail').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+      <div>
+        <label class="lbl">输入</label>
+        <div style="font-size:12px;color:var(--ink-2);line-height:1.7">${o.io.in}</div>
+      </div>
+      <div>
+        <label class="lbl">产出</label>
+        <div style="font-size:12px;color:var(--ink-2);line-height:1.7">${o.io.out}</div>
+      </div>
+    </div>
+    <div style="margin-top:13px">
+      <label class="lbl">状态流转</label>
+      <div style="font-size:12px;color:var(--accent-2);font-weight:600">${o.state}</div>
+    </div>
+    <div style="margin-top:13px">
+      <label class="lbl">失败兜底</label>
+      <div style="font-size:12px;color:var(--ink-2);line-height:1.7">${o.io.fail}</div>
+    </div>
+    <div class="note" style="margin-top:13px"><b>为什么这么定：</b>${o.why}</div>`;
+}
+
+function renderGates(sel, detailSel){
+  const host = $(sel);
+  if(!host) return;
+  host.innerHTML = GATES.map((g,i)=>`
+    <button class="gate is-${g.st}" data-i="${i}" ${detailSel?'':'style="cursor:default"'}>
+      <span class="gate__i">${g.st==='ok'?'✓':i+1}</span>
+      <span><b>${g.t}</b><small>${g.d}</small></span>
+      <span class="dot ${g.st==='ok'?'dot--ok':g.st==='now'?'dot--run':'dot--warn'}">${
+        g.st==='ok'?'已过':g.st==='now'?'进行中':'未开始'}</span>
+    </button>`).join('');
+  if(detailSel){
+    host.querySelectorAll('.gate').forEach(b=>b.onclick=()=>{
+      const g=GATES[+b.dataset.i];
+      $(detailSel).innerHTML = `<div class="card__hd"><h3>第 ${+b.dataset.i+1} 道 · ${g.t}</h3></div>
+        <p style="font-size:12.5px;line-height:1.8;color:var(--ink-2)">${g.d}</p>
+        <div class="note" style="margin-top:11px">${
+          ['范围没冻住，后面所有验收都没有基准。所以它必须是第一道，且要双方签字。',
+           '能跑通不等于做对了。这一道只看四类对象与状态规则是否真的可以走完全程。',
+           '权限、采纳、重开可读、备份四项自测逐项过。这四项都是「出问题最难查」的地方。',
+           '按验收文档逐条核对，不是凭印象说「差不多可以了」。',
+           '客户签字后才进入交付。这一道不由我判断通过。'][+b.dataset.i]}</div>`;
+    });
+  }
+}
+
+function renderPipeDetail(){
+  const s = STAGES[curStage];
+  $('#pipeDetail').innerHTML = `
+    <div class="card__hd"><h3>第 ${curStage+1} 环 · ${s.t}</h3><span class="bar__sp">${s.who}</span></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+      <div><label class="lbl">这一步做什么</label><div style="font-size:12.5px;color:var(--ink-2);line-height:1.75">${s.d}</div></div>
+      <div><label class="lbl">谁负责</label><div style="font-size:12.5px;color:var(--ink-2);line-height:1.75">${s.who}</div></div>
+    </div>
+    <div class="note" style="margin-top:13px">${
+      ['选题不定预期指标，复盘时无法区分「判断错」和「执行错」。',
+       '素材授权做成字段而不是备注，是为了让它在生产环节被拦住，而不是等发布前才发现。',
+       '生产只执行选题单，不临时改方向。临时改方向的代价是复盘时归因失效。',
+       '退回必须选原因类。只写「不行」，改的人只能猜，第二次还是错。',
+       '复盘要能反向产出选题线索。做不到这一点的复盘，只是个报表。'][curStage]}</div>`;
+}
+
+/* ---------------- 导航 ---------------- */
+$$('#nav button').forEach(b=>b.onclick=()=>{
+  $$('#nav button').forEach(x=>x.setAttribute('aria-current','false'));
+  b.setAttribute('aria-current','true');
+  const v = b.dataset.v;
+  $$('section[data-view]').forEach(s=>s.hidden = s.dataset.view!==v);
+  $('.app__body').scrollTop = 0;
+});
+
+/* ---------------- 初始化 ---------------- */
+renderObjs();
+renderLine('#line');
+renderLine('#line2');
+renderDetail();
+renderGates('#gates');
+renderGates('#gates2','#gateDetail');
+renderPipeDetail();
+$('#lineHint').textContent = '当前对象停在这一步';
+</script>
+</body>
+</html>

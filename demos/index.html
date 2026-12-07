@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <meta name="theme-color" content="#f2f0ea" />
 <title>可上手项目｜廖嘉怡 · 产品作品集</title>
-<meta name="description" content="廖嘉怡作品集里可以直接点开操作的原型和工作流图：映序视频编排工作台、多助手协作人工门机制、客服 AI 与多 Agent 工作流逐步图、泳池交互视觉。不用注册，打开即点。" />
+<meta name="description" content="廖嘉怡的 7 件可操作产品原型：AI 新媒体流量驾驶舱、映序视频编排工作台、客服 AI 员工与权限红线、工小答校园知识库、多助手协作人工门、Hermes 能力地图、Skill 管理看板。打开即点，0 注册。" />
 <meta property="og:type" content="website" />
 <meta property="og:title" content="可上手项目｜廖嘉怡 · 产品作品集" />
-<meta property="og:description" content="可直接点开操作的原型与可逐步走的工作流图：视频编排工作台、多助手协作人工门、两条真实链路、泳池交互视觉。" />
+<meta property="og:description" content="7 件可直接点开操作的产品原型：流量驾驶舱、映序工作台、客服 AI、工小答知识库、多助手协作、Hermes 能力地图、Skill 看板。" />
 <meta property="og:url" content="https://liaoj9200-stack.github.io/demos/" />
 <link rel="canonical" href="https://liaoj9200-stack.github.io/demos/" />
 <meta name="twitter:card" content="summary_large_image" />
@@ -98,15 +98,24 @@ img{display:block;max-width:100%}
 @media(max-width:1080px){ .wrap{grid-template-columns:1fr} }
 
 /* ---------- 播放器 ---------- */
-.player{
+/* 关键：画布尺寸写死，靠 transform:scale() 缩进容器。
+   以前用 aspect-ratio + width:100%，等于让 iframe 里的桌面应用
+   按容器宽度重排，窄屏下按钮会被挤到视野外、点不到。
+   固定 1440x810 之后，界面永远保持桌面布局，只是整体变小。 */
+.stage{
   position:relative; border:1px solid var(--line); border-radius:5px;
-  overflow:hidden; background:#0e1a1c;
+  overflow:hidden; background:#0b1517;
   box-shadow:0 18px 44px rgba(22,25,26,.13);
-  aspect-ratio:16/10;
 }
-.player.is-phone{ aspect-ratio:9/17; max-width:430px; margin:0 auto }
+.player{
+  position:relative; overflow:hidden; background:#0e1a1c;
+  height:520px;               /* JS 会按 1440x810 的比例改写 */
+}
+.player.is-phone{ max-width:430px; margin:0 auto }
 .player iframe{
-  position:absolute; inset:0; width:100%; height:100%; border:0;
+  position:absolute; top:0; left:0; border:0;
+  width:1440px; height:810px;
+  transform-origin:0 0;
   background:#fff; opacity:0; transition:opacity .4s var(--ease);
 }
 .player.is-ready iframe{ opacity:1 }
@@ -130,28 +139,28 @@ img{display:block;max-width:100%}
   animation:spin .8s linear infinite;
 }
 @keyframes spin{to{transform:rotate(360deg)}}
-.player__addr{
-  position:absolute; left:0; right:0; bottom:0; z-index:4;
+.stage__bar{
   display:flex; align-items:center; gap:10px;
-  padding:9px 13px; font-family:var(--latin); font-size:11px;
-  color:#cfdcd9; background:linear-gradient(to top,rgba(8,17,19,.94),rgba(8,17,19,0));
+  padding:8px 12px; font-family:var(--latin); font-size:11px;
+  color:#cfdcd9; background:#0b1517;
+  border-top:1px solid rgba(207,220,217,.14);
   letter-spacing:.03em;
 }
-.player__addr .live{
+.stage__bar .live{
   display:inline-flex;align-items:center;gap:5px;
   color:#8fd8cf; font-weight:600;
 }
-.player__addr .live i{
+.stage__bar .live i{
   width:5px;height:5px;border-radius:50%;background:#8fd8cf;
   animation:breathe 2s ease-in-out infinite;
 }
 @keyframes breathe{0%,100%{opacity:.35}50%{opacity:1}}
-.player__addr button{
+.stage__bar button{
   margin-left:auto; color:#cfdcd9; font-size:11px;
   border:1px solid rgba(207,220,217,.4); border-radius:3px;
   padding:3px 9px; min-height:26px;
 }
-.player__addr button:hover{background:rgba(207,220,217,.16)}
+.stage__bar button:hover{background:rgba(207,220,217,.16)}
 
 /* 手机上的提示条：桌面应用内嵌会很小，明确给一个全屏入口 */
 .player__mhint{
@@ -166,8 +175,6 @@ img{display:block;max-width:100%}
 }
 @media(max-width:820px){
   .player__mhint{display:flex}
-  /* 手机上给播放器更高比例，避免桌面界面被压成一条 */
-  .player{aspect-ratio:4/3}
 }
 
 /* 无独立应用时的「跳去现场」卡片 */
@@ -193,6 +200,13 @@ img{display:block;max-width:100%}
   font-size:12.5px; color:#a9c2c0; max-width:36ch; line-height:1.7;
 }
 .player__open:hover strong{text-decoration-color:#7ec9c1}
+
+/* 全屏：窗口壳铺满视口，画布高度由 JS 按比例重算 */
+.stage:fullscreen{
+  display:flex; flex-direction:column; background:#0b1517;
+  border:0; border-radius:0; box-shadow:none;
+}
+.stage:fullscreen .player{flex:1; height:auto !important}
 
 /* 手机窄屏下，跳转卡片内容收紧，避免压到底部地址条 */
 @media(max-width:640px){
@@ -303,34 +317,37 @@ img{display:block;max-width:100%}
 
 <div class="head">
   <p class="head__eyebrow">Hands-on / 可直接上手</p>
-  <h1>不用我解释，你自己点。</h1>
+  <h1>7 件可操作原型 · 打开即点 · 0 注册</h1>
   <p class="head__lede">
-    这里的每一样都在浏览器里能<strong>直接操作</strong>，不是截图。左边是运行中的应用，右边是建议的上手路线——
-    <b>从 01 开始按顺序点</b>，大概两分钟就能看完一个完整流程。用的都是虚构素材，不会碰到任何真实数据。
+    这里的每一样都能在浏览器里<strong>直接操作</strong>，不是截图。左边是运行中的应用，右边是建议的上手路线——
+    从 01 开始按顺序点，两分钟能走完一条完整流程。
+    <b>全部用虚构素材，不会碰到任何真实数据，也不需要注册账号。</b>
   </p>
 </div>
 
 <main class="wrap">
   <div>
-    <div class="player" id="player">
-      <iframe id="frame" title="项目原型" src="about:blank" loading="lazy"></iframe>
-      <img class="player__poster" id="poster" alt="" />
-      <div class="player__veil" id="veil">
-        <div class="spin"></div>
-        <b>正在拉起原型</b>
-        <p>首次打开需要几秒</p>
+    <div class="stage" id="stage">
+      <div class="player" id="player">
+        <iframe id="frame" title="项目原型" src="about:blank" loading="lazy"></iframe>
+        <img class="player__poster" id="poster" alt="" />
+        <div class="player__veil" id="veil">
+          <div class="spin"></div>
+          <b>正在拉起原型</b>
+          <p>首次打开需要几秒</p>
+        </div>
+        <!-- 当项目没有独立应用外壳时，用这张卡片代替 iframe -->
+        <a class="player__open" id="openLive" href="#" hidden>
+          <span class="player__open-label">这一件在首屏里</span>
+          <strong>跳去现场体验 ↗</strong>
+          <small>可交互水面占据整个第一屏，内嵌会丢效果，建议直接打开</small>
+        </a>
       </div>
-      <div class="player__addr">
+      <div class="stage__bar">
         <span id="addr">/demos/</span>
         <span class="live"><i></i>实时可点</span>
         <button id="fs" type="button">全屏</button>
       </div>
-      <!-- 当项目没有独立应用外壳时，用这张卡片代替 iframe -->
-      <a class="player__open" id="openLive" href="#" hidden>
-        <span class="player__open-label">这一件在首屏里</span>
-        <strong>跳去现场体验 ↗</strong>
-        <small>可交互水面占据整个第一屏，内嵌会丢效果，建议直接打开</small>
-      </a>
     </div>
 
     <div class="player__mhint" id="mhint">
@@ -360,8 +377,10 @@ img{display:block;max-width:100%}
       <h2>换一件看</h2>
       <ul class="switch" id="switch"></ul>
       <p class="bound">
-        <b>关于边界：</b>映序与协作机制是前端交互原型，数据为本地示例，不含真实后端；
-        工作流图是两张可逐步走的真实链路；泳池是可交互的视觉素材研究。都不代表已上线的商业产品。
+        <b>关于边界：</b>这七件都是前端交互原型，数据为本地示例，不含真实后端。
+        其中驾驶舱、映序、客服 AI、工小答、Skill 看板是产品界面的可操作版本；
+        多助手协作是机制演示；Hermes 是能力地图与注册表视图。
+        <b>它们都不代表已上线的商业产品</b>，交付状态在各自页面的「交付验收」段照实写。
       </p>
     </section>
   </aside>
@@ -375,99 +394,210 @@ img{display:block;max-width:100%}
 <script>
 const DATA = [
   {
+    key: 'cockpit',
+    name: 'AI 新媒体流量驾驶舱',
+    sub: '客户交付 · 内容团队一天切五次工具：把选题到复盘收成 4 类业务对象，5 条闭环全过门禁',
+    url: '/demos/cockpit/index.html',
+    poster: '/media/cockpit/cockpit-safe-overview.png',
+    tag: '交互原型',
+    nums: [['4', '类业务对象'], ['5', '条闭环全过门禁'], ['12', '张参考图落成原型']],
+    guide: [
+      { t: '先点一张对象卡', d: '四张卡是选题 / 素材 / 成品 / 复盘。点任意一张，下面的产线与详情会跟着换。' },
+      { t: '看它卡在哪一步', d: '产线上高亮的那一节，就是这类对象当前停留的环节；换对象，高亮会跟着走。' },
+      { t: '读输入与产出', d: '详情区写死每一步的输入、产出、状态流转与失败兜底——这四项缺一项，责任就落不下去。' },
+      { t: '点到门禁视图', d: '左栏第三项是五道交付门禁。第四道「人工验证」标着进行中，其余四道已过。' },
+      { t: '看被划掉的部分', d: '左栏最下面「不做什么」三类：不代拍板、不代发、不驻场——每类标明谁来接。' }
+    ],
+    dec: [
+      '<b>需求调研：</b>客户说的是「想用 AI」，据此还原成任务、数据来源、频次、验收指标四要素；存量流程不替客户拍板，只给「保留／叠加／重构」三档交客户决策。12 张 UI 参考图逐张对齐后，才落成 React 原型与双视口核验。',
+      '<b>同类定位：</b>竞品按 Agent 数量堆能力，这里反向按业务对象切——多 Agent 系统收敛为「一个入口 + 五个功能入口」。空位是「团队自己能在内部跑完选题到复盘」，不是再买一个更聪明的对话框。',
+      '<b>取舍边界：</b>MVP 先冻结再动手，功能分 A 必交／B 测后加／C 不做三档。发布直接划掉——不可撤回且涉平台规则，工具只到「待审」；驻场写代码也划掉，交付的是产品定义与验收标准，不是人力。',
+      '<b>实现路径：</b>续接 Electron、受控 IPC 与 SQLite；权限、采纳、重开可读、备份四项自测逐项过。素材授权做成字段而不是备注，让它在生产环节被拦住，而不是等发布前才发现。',
+      '<b>交付验收：</b>五道门禁（需求冻结→实现完成→自动化验证→人工验证→交付发布）逐门过才算可发布，5 条闭环全过。真实用户试用、独立机器安装与同事流程迁移未完成，照实写。'
+    ]
+  },
+  {
     key: 'yingxu',
     name: '映序 · 双路线视频编排工作台',
-    sub: '把「照着参考片重制」和「数字人口播混剪」收进同一个工作面：先排镜头、套模板，再出片。',
+    sub: '自主原型 · 参考重制与口播混剪两种活：模板要可改、时间轴不能动，2 条路线共用一套编排',
     url: '/demos/yingxu/index.html',
     poster: '/media/yingxu/yingxu-safe-workbench.png',
     tag: '交互原型',
-    nums: [['2', '条制作路线共用一套编排'], ['4', '步从原片到成片检查'], ['0', '真实后端 · 全本地']],
+    nums: [['2', '条制作路线共用一套编排'], ['6', '段语义分镜带时间码'], ['0', '真实后端 · 全本地']],
     guide: [
-      { t: '先选一条路线', d: '首页两张卡片：爆款参考重制 / 数字人口播混剪。默认已选后者，直接往下走。' },
-      { t: '加载示例项目', d: '点右上「加载示例项目」，标题、分镜、时间轴一次性铺好，不用自己录素材。' },
-      { t: '看语义分镜', d: '左栏「内容分镜」六段带时间码（00s–05s…），点任意一段，中间预览跟着跳。' },
-      { t: '调镜头设计', d: '右栏改「核心表达」「出场/进场秒数」，中间画面和时间轴会同步变。' },
-      { t: '导出创作方案', d: '点「导出创作方案」，拿到的是一份可继续加工的配置，不是渲染好的视频——这是我刻意留的边界。' }
+      { t: '先选一条路线', d: '首页两张卡片：爆款参考重制（01）／数字人口播混剪（02）。默认已选后者，直接往下走。' },
+      { t: '加载示例项目', d: '点右上「加载示例项目」，标题、6 段分镜、时间码一次性铺好，不用自己录素材。' },
+      { t: '点任意一段分镜', d: '左栏「内容分镜」六段带时间码（00s–05s / 05s–10s…），点一段，中间预览跟着跳。' },
+      { t: '改一个字段', d: '右栏改「核心表达」或进出场秒数，中间画面与时间轴同步变——改一句话只动一段。' },
+      { t: '导出创作方案', d: '点「导出创作方案」，拿到的是可继续加工的配置，不是渲染好的成片。这条边界是刻意留的。' }
     ],
     dec: [
-      '<b>为什么把编排和出片分开：</b>出片这一步依赖模型和算力，不稳定且是黑箱。让工作台只负责「镜头怎么排、模板怎么套」，把不确定性挡在产品边界外，交付物才可验证。',
-      '<b>两条路线为什么要共用一套编排：</b>参考重制和口播混剪表面是两种活，底层都是「分段 → 定时长 → 套观感」。合并成一套后，模板和分镜规则可以复用，用户换路线不用重新学。',
-      '<b>时间码为什么必须可见：</b>口播类内容的最大摩擦是「改一句要重排全片」。把每段的起止秒数摊在分镜栏里，改一句话只动一段，不用回头重来。',
-      '<b>现在的局限：</b>导出的是配置文件而非成片，也还没接过真实剪辑管线。这一步故意留白——先证明编排逻辑成立，再接渲染。'
+      '<b>需求调研：</b>参考片、脚本、镜头时间与字幕样式散在四个工具里，改一处要来回对。场景收在镜头规划、课程切片、按参考片迁移三类；每一类都要求「模板可改」和「时间轴不动」同时成立。',
+      '<b>同类定位：</b>市面 App 的模板不能改，改样式又会破坏原片时间轴。空位是「模板与分镜都可改、且不动原片时间轴」——所以只排镜头、不出片，把不确定性挡在产品边界外。',
+      '<b>取舍边界：</b>出片依赖模型与算力、不稳定且是黑箱，所以<b>砍掉出片</b>，工作台只负责排镜头、套模板。代价是导出物不是成品而是配置文件，换来每一步都可核对。',
+      '<b>实现路径：</b>左栏语义分镜带时间码、右栏改核心表达与进出场秒数，中间预览与时间轴同步。两条路线底层都是「分段→定时长→套观感」，合并后换路线不用重新学。',
+      '<b>交付验收：</b>时间码强制可见——口播类最大的摩擦是改一句要重排全片，摊开起止秒数后只动一段。未接真实剪辑管线、未在客户项目用过；先证明编排成立，再接渲染。'
+    ]
+  },
+  {
+    key: 'kefu',
+    name: '客服 AI 员工 · 知识库与权限红线',
+    sub: '实习交付 · 客服群里发出去就撤不回：宁可转人工，不可越权，50 群试点到 700+ 群',
+    url: '/demos/kefu/index.html',
+    poster: '/media/cockpit/cockpit-safe-overview.png',
+    tag: '交互原型',
+    nums: [['50 → 700+', '群试点到规模化'], ['3', '类操作只给人工'], ['0.7', '置信度分界 · 低于即转人工']],
+    guide: [
+      { t: '点一条模拟消息', d: '分流看板上有四条模拟消息，点任意一条触发一次判断，看它被判去哪里。' },
+      { t: '看置信度怎么定去向', d: '置信度 ≥ 0.7 才可能自动回复；低于 0.7 一律转人工，不看别的条件。' },
+      { t: '试一条越权的', d: '点「我要投诉」——即使置信度很高，客诉 / 退款 / 主动外发三类也强制转人工。' },
+      { t: '读处理记录', d: '每次判断都会追加一条记录：消息、置信度、去向、耗时。这是可回溯的依据。' },
+      { t: '看权限红线表', d: '左栏第二项列出哪些操作 AI 有权限、哪些没有；红色是禁止，不是建议。' }
+    ],
+    dec: [
+      '<b>需求调研：</b>客服负责人给的是口述 SOP，不是需求文档，据此把主体流程脚本化，只有紧急度判断引入规则辅助。诉求按来源渠道、预算、决策阶段分层，而不是按「问了什么」分类。',
+      '<b>同类定位：</b>AI 客服普遍以回复覆盖率为指标，这道题反过来定风险面——越权和虚构事实的代价远高于答不出。空位是「能判断该不该答」，不是「答得多」。',
+      '<b>取舍边界：</b>客诉、退款、主动对外发送三类设为人工权限，AI 一般无权限；重任务不交给 AI 判断。工作流由 demo 倒推，不先画全景图——先跑通一段，再扩。',
+      '<b>实现路径：</b>接飞书 CRM 读客户信息、回复附建议；并行搜索、信息自动登记表格、按负责人分发提醒；FAQ 与 SOP 用 ima 沉淀。AI 只交建议，发送权在人工手上。',
+      '<b>交付验收：</b>50 群试点跑通后才延伸到 700+ 群日常交接。判据是行为可预期——答不出会转人工，越权在权限层被挡住。不是「回复率提升了多少」。'
+    ]
+  },
+  {
+    key: 'gongxiaoda',
+    name: '工小答 · 校园知识库',
+    sub: '校园项目 · 转专业问十个人十个答案：先定来源优先级，答不出就说不知道，18 个学院入库',
+    url: '/demos/gongxiaoda/index.html',
+    poster: '/media/admission/journey.png',
+    tag: '交互原型',
+    nums: [['18', '学院入库（19 批次）'], ['12', '个标准文件 / 学院'], ['3', '层知识结构']],
+    guide: [
+      { t: '问一个问题', d: '提问演示里有四条示例问题，点任意一条，看三层知识分别命中了什么。' },
+      { t: '看来源冲突怎么判', d: '「宿舍能装空调吗」三层答案会打架，页面按来源优先级采信，并把冲突摊开给你看。' },
+      { t: '试一条它不会的', d: '点「今年录取分数线」——三层都没有可靠来源，它会拒答并给出去问谁，而不是硬编。' },
+      { t: '展开引用来源', d: '回答区下方每条引用可点开，看它到底用了哪一条、哪一层、什么时候更新的。' },
+      { t: '看入库进度表', d: '左栏第三项：18 个学院逐行列出，可筛「已完成 / 待合并 / 未映射」。' }
+    ],
+    dec: [
+      '<b>需求调研：</b>面向转专业、专业选择、升学就业决策，不是普通资料问答。学生经验与官方制度混在一处必然冲突，所以先拆三层知识再谈召回——顺序反了，召回越准错得越快。',
+      '<b>同类定位：</b>资料问答助手都以「答得上」为成功，这里把「答不出」做成一等公民：来源优先级、时效判断、冲突提示、引用与拒答全部写进信息架构，而不是事后补一个兜底文案。',
+      '<b>取舍边界：</b>信息没有就照常出文件并标「未公开」，<b>不静默跳过</b>；多学院合成一次搜索会串信息，所以一次只处理一个学院。代价是批次多、跑得慢，换来每条都能追溯到来源。',
+      '<b>实现路径：</b>按学院排队取公开来源逐条留链接，每院生成 12 个标准文件加 1 份批次报告；断了从上次停下的学院继续，不用从头重跑。',
+      '<b>交付验收：</b>19 批次跑完、18 学院入库、验收无报错。差 1 批次未映射学院、4 份资料待合并、问答准确性未全量核验——三项照实写，不合并成一句「基本完成」。'
     ]
   },
   {
     key: 'agents',
-    name: '多助手协作 · 人工门机制演示',
-    sub: '协作不是自动放行：明确谁负责、交付什么、必须在哪里停下来。四步走完一次带人工审核的交付。',
+    name: '多助手协作 · 人工门机制',
+    sub: '自主机制 · 单个 AI 会自审自批：把发布权从 AI 手里拿走，3 个角色 + 1 道人工停止点',
     url: '/demos/agent-workflow/index.html',
     poster: '/demos/agent-workflow/01-task-entry.png',
     tag: '机制演示',
-    nums: [['4', '步：入口→分工→候选→审核'], ['3', '个角色责任分界'], ['1', '道人工门不可自动通过']],
+    nums: [['3', '类角色责任分界'], ['1', '道人工停止点不可跳过'], ['5', '道质量门禁']],
     guide: [
-      { t: '输入一个虚构任务', d: '左边文本框随便写一句，比如「为虚构活动准备30秒预告片方案」。' },
+      { t: '输入一个虚构任务', d: '左边文本框随便写一句，比如「为虚构活动准备 30 秒预告片方案」。' },
       { t: '拆分工作包', d: '点「拆分工作包」，看统筹 / 执行 / 复核三个角色各自被写死了什么责任。' },
-      { t: '看候选交付', d: '执行方交的永远是「候选」，不是成品。页面上会明确标出还缺哪些资料。' },
-      { t: '进人工审核', d: '第四步是硬停止点：必须勾选确认，才能记录退回——而且记录退回不等于批准发布。' }
+      { t: '看候选与许可', d: '执行方交的永远是「候选」不是成品，页面上会明确标出还缺哪些资料才能进审核。' },
+      { t: '进人工审核', d: '第四步是硬停止点：必须勾选确认才能记录退回——而记录退回不等于批准发布。' }
     ],
     dec: [
-      '<b>核心主张：</b>多智能体协作最容易出的事故不是「做错」，而是「没人拦」。所以我把人工门做成不可跳过的状态，任何一步「完成」都不自动解锁发布。',
-      '<b>为什么执行方只能交候选：</b>如果把「生成完成」等同于「可以发布」，审核就变成走过场。把候选和许可拆成两个字段，责任才落得下去。',
-      '<b>复核为什么不复用执行方的判断：</b>自审自批是最常见的失效模式。复核独立核对品牌规范、素材授权、效果证据与平台规则，不参考执行方的自评。',
-      '<b>边界写得很硬：</b>这个 demo 不发消息、不调 AI、不上传、不发布，全部本地处理。它演示的是责任分界，不是平台功能。'
+      '<b>需求调研：</b>多人协作出事不是能力不够，是没说清谁负责、谁核对、谁可以通过。据此把职责拆成 Director 派活、Worker 只产候选、Review 独立核验，写进协作合同与回传格式。',
+      '<b>同类定位：</b>AutoGen、CrewAI、LangGraph 一类都止于对话协作，不管「谁能批准发布」。空位是把产出与许可分成两个字段——这两个字段一旦合并，审核就必然变成走过场。',
+      '<b>取舍边界：</b>执行方只交候选、不交成品；复核独立核对品牌规范、素材授权、效果证据与平台规则，<b>不参考执行方自评</b>。自审自批是最常见的失效模式，所以它在机制层就被排除。',
+      '<b>实现路径：</b>任务登记表承载派活与状态，能力包按「输入 / 输出 / 判断标准」三项拆分；检查只按清单核对产出、不看过程。过程中间态不纳入验收范围。',
+      '<b>交付验收：</b>三类角色、登记表与人工停止点完成受控验证。不是已上线的协作平台——完整链路的独立验收与规模使用待补，这条不写含糊话。'
     ]
   },
   {
-    key: 'flow',
-    name: '工作流逐步图 · 客服 AI 与多 Agent',
-    sub: '两条真实链路画成可逐步走的图：客服 AI 员工的权限红线与人工门，多 Agent 底座的分工与核验。',
-    url: '/demos/flow/index.html',
-    poster: '/demos/flow/poster-kf.png',
-    tag: '流程图',
-    nums: [['2', '条真实工作流'], ['11', '步可逐步走'], ['0', '图库依赖 · 手写 SVG']],
+    key: 'hermes',
+    name: 'Hermes ＋ Obsidian 双库底座',
+    sub: '自主底座 · 每次重开都从零提示：16 条流程收成 9 个能力，29 张 Skill 登记在册',
+    url: '/demos/hermes/index.html',
+    poster: '/media/cockpit/cockpit-safe-knowledge.png',
+    tag: '能力地图',
+    nums: [['16 → 9', '流程收敛为能力'], ['29 / 16', 'Skill / Workflow 在册'], ['2 / 4', '测试拦下越权']],
     guide: [
-      { t: '先看第一张泳道图', d: '三条泳道分别是客户群、AI 员工、客服负责人。点「下一步」，每一步只有当前节点亮。' },
-      { t: '找分支条件在哪', d: '条件不写在图注里，写在线上：置信度 ≥ 0.7、低置信 / 客诉 / 退款、60s 未处理。' },
-      { t: '看人卡在哪一步', d: '人工门不在开头也不在结尾，在「能自动发吗」判不过之后——因为发群不可逆。' },
-      { t: '切到第二张', d: '点上方「多 Agent 底座 · Hermes」，看派活、只产候选、独立核验、退回重做怎么连。' },
-      { t: '点节点直接跳步', d: '不想按顺序走，直接点图上任意节点，右侧会显示那一步的输入、产出和失败兜底。' }
+      { t: '悬停一个能力', d: '能力地图上，鼠标移到右边任意能力卡，属于它的流程会在左边亮起、其余的淡出。' },
+      { t: '点开看三项', d: '点能力卡，下方展开它的输入、输出、判断标准——这三项是能力能不能被复用的判据。' },
+      { t: '翻注册表', d: '左栏第二项是 29 张 Skill 与 16 条 Workflow，可按类型和状态筛选。' },
+      { t: '试着让 AI 动钱', d: '左栏第三项：点「扣款」或「改密码」，看它被拦在哪一层、为什么拦。' },
+      { t: '看两库怎么分', d: '左栏最后是公司库与个人库的分界：公司资料留公司库，个人库只放方法与判断。' }
     ],
     dec: [
-      '<b>为什么不用流程图库：</b>Mermaid 运行时要 167 KB 且官方明确不支持动画；React Flow 那 60 KB 买的是拖拽编辑器，可作品集里的节点是死的。手写 SVG 首屏零 JS 也能读，动起来只靠一层薄 stepper。',
-      '<b>为什么客服画泳道、多 Agent 画拓扑：</b>客服案例的价值主张是「分层拦截 + 转人工」，谁接手比第几步更重要；多 Agent 的价值主张是「分工与委派」，所以是 Director 派活、Worker 只产候选、Review 独立核验。',
-      '<b>三条硬规则：</b>分支条件必须写在边上；失败路径必须存在且可走通；一个节点只做一件事。关掉动画之后这张图的信息量不会下降——不下降才说明动画不是装饰。',
-      '<b>边界：</b>这两张图讲的是判断顺序与责任分界。具体回复话术、知识库条目、各家客户的 SOP 不能公开；Hermes 是我自建的开发底座，没有对外发布。'
+      '<b>需求调研：</b>单个 AI 会自审自批、多 Agent 会链式抢跑，都是治理问题不是能力问题。开发前先检索 Obsidian 记忆补全上下文，把模糊需求拆成可执行任务并定下验收标准，否则做出来的东西无法判断对错。',
+      '<b>同类定位：</b>多数框架解决「怎么协作」，不解决「凭什么相信它做完了」。空位是让验收证据与人工门待在同一条链上——证据不在链上，人工门就只是点一下同意。',
+      '<b>取舍边界：</b>发布、动钱、改账户三类一律前置人工，<b>不设自动通过</b>。公司资料留公司库、个人库只放自己的方法与判断，两库不互相搬运——分域更难维护，但客户资料不会串项目。',
+      '<b>实现路径：</b>16 条流程按「输入 / 输出 / 判断标准」收敛为 9 个能力，29 张 Skill 与 16 条 Workflow 进注册表，新需求优先拼装现成能力，拼不出来才新写。',
+      '<b>交付验收：</b>四轮虚构需求测试两次拦下越权；渠道分销、签到、订单佣金三套系统由它产出，签到与佣金已上线。两次拦截的具体场景留在测试记录里，不写成「安全性良好」。'
     ]
   },
   {
-    key: 'pool',
-    name: '泳池交互 · 站点视觉研究',
-    sub: '可交互的水面、拖拽变视角、实时反射——以及动效和可读性打架时，我最后怎么取舍。',
-    // 泳池是首页的一段真实交互，没有独立应用外壳，
-    // 直接内嵌 SPA 路由会把整个作品集装进 iframe，所以改为「跳去现场」。
-    url: null,
-    liveUrl: '/pool-study',
-    poster: '/media/pool-prototype-poster.jpg',
-    tag: '视觉研究',
-    nums: [['60', '帧水面实时渲染'], ['2', '层：水波 + 折射'], ['4.5', '对比度从 1.09 修到达标']],
+    key: 'skillboard',
+    name: 'Skill 管理看板',
+    sub: '自主工具 · 同一能力三个副本、交接时不知该调哪个：只登记能调用的，装来的不算自研',
+    url: '/demos/skill-board/index.html',
+    poster: '/media/yingxu/yingxu-safe-templates.png',
+    tag: '交互原型',
+    nums: [['5', '项登记字段'], ['3', '类异常条目单独标记'], ['0', '第三方技能计为自研']],
     guide: [
-      { t: '拖一下水面', d: '在首屏按住拖动，相机角度会变，水波和反射实时跟着算。' },
-      { t: '看文字怎么放', d: '标题和导航压在水的亮区上——这版把文字底板做成了水面反光，而不是盖一块白色方块。' },
-      { t: '留意克制的部分', d: '动效只在首屏，往下滚就停。没有全站飘动，因为动效越多，读内容越费劲。' }
+      { t: '按用途重排', d: '看板顶部可切「按用途 / 按来源 / 按负责的 AI」，同一批技能会重新分组。' },
+      { t: '只看异常的', d: '点筛选里的「重复 / 失效 / 来源不明」，三类异常会单独筛出来。' },
+      { t: '展开一张技能卡', d: '点任意卡片，展开它的五项登记字段：用途、输入、产物、负责的 AI、来源。' },
+      { t: '认领一条异常', d: '进「异常清单」，点任意一条的处理按钮，状态会从未处理变成已认领。' },
+      { t: '看来源边界', d: '左栏最后区分自研 / 装来的 / 来源不明——装来的不计入自研，这条写在页面上。' }
     ],
     dec: [
-      '<b>这是一次视觉判断，不是炫技：</b>可交互水面很抓人，但它天然和「读字」冲突。第一版深色字直接压蓝底，实测对比度只有 1.09:1，几乎不可读——这个错误我留在了复盘里。',
-      '<b>修法：</b>不放弃动效，而是给文字补一块跟水光同色的半透明底板，让导航对比度回到 7.88:1、主标题 12.81:1，视觉上仍是「水在发光」。',
-      '<b>取舍：</b>动效只做首屏，且跟随「减少动态效果」的系统设置自动降级。好看是加分项，读得清是底线。'
+      '<b>需求调研：</b>技能散在多个目录、同一能力存在多个副本；新人第一个问题是「有没有现成能力」，据此把「查找」与「分工」拆成两件事——卡片管查找，矩阵管谁负责。',
+      '<b>同类定位：</b>不按工具名分类，按用途、输入、产物、负责的 AI、来源五项登记。空位是「看清哪部分是自己写的、哪部分是装来的」——混在一起，能力盘点就失去意义。',
+      '<b>取舍边界：</b>同一能力多个副本<b>先合并再登记</b>，不并排列着充数；重复、失效、来源不明三类单独标记，不混进正式清单。装来的第三方技能一律不计为自研。',
+      '<b>实现路径：</b>目录与账本逐条对齐，找出只在一边存在的条目；接成飞书可筛选数据源，不靠人工翻文件夹。对齐是周期动作，不是一次性整理。',
+      '<b>交付验收：</b>本机与团队内部在用、未对外发布。条目总数与查准率待补——没有全量核对过就不写数字，这条比写一个好看的数更重要。'
     ]
   }
 ];
 
 const $ = id => document.getElementById(id);
-const player = $('player'), frame = $('frame'), poster = $('poster'), veil = $('veil');
+const stage = $('stage'), player = $('player'), frame = $('frame'), poster = $('poster'), veil = $('veil');
 
 let current = 0;
 let readyTimer = null;
+
+/* ---------------------------------------------------------------
+   固定画布 + 等比缩放。
+   为什么这么做：iframe 里是桌面应用，它按自己窗口的宽度排版。
+   如果把 iframe 设成 width:100%，窗口就变成了窄屏，应用会重排，
+   按钮跑到屏幕外、菜单折行，看起来「能滚但点不到」。
+   写死 1440x810 之后，应用永远以为自己在一台 1440 宽的桌面上，
+   我们再把这个大画布整体缩小塞进来——布局不变，只是整体变小。
+   --------------------------------------------------------------- */
+const CANVAS = { desktop: [1440, 810], phone: [390, 780] };
+let canvas = CANVAS.desktop;
+
+function fitPlayer() {
+  const [W, H] = canvas;
+  const cw = player.clientWidth;
+  if (!cw) return;
+
+  // 容器高度按画布比例算，这样播放器盒子本身就是正确的长宽比，
+  // 不会再出现「屏幕里一半是黑边」的情况
+  const boxH = Math.round(cw * H / W);
+  player.style.height = boxH + 'px';
+
+  frame.style.width  = W + 'px';
+  frame.style.height = H + 'px';
+
+  // 只做等比，不拉伸。横屏容器里 scale = cw/W 正好铺满宽度。
+  const k = cw / W;
+  frame.style.transform = 'scale(' + k + ')';
+  player.dataset.scale = k.toFixed(4);
+}
+
+// 用 ResizeObserver 而不是 window.resize：容器宽度会随右侧栏、
+// 滚动条出现而变化，window.resize 抓不到这些
+if (window.ResizeObserver) {
+  new ResizeObserver(fitPlayer).observe(player);
+} else {
+  window.addEventListener('resize', fitPlayer);
+}
 
 function renderSwitch() {
   $('switch').innerHTML = DATA.map((p, i) => `
@@ -506,7 +636,7 @@ function load(i) {
 
   // 地址条与「实时可点」标签按模式切换
   const openLive = $('openLive');
-  const liveBadge = document.querySelector('.player__addr .live');
+  const liveBadge = document.querySelector('.stage__bar .live');
   const fsBtn = $('fs');
 
   if (!isEmbed) {
@@ -537,6 +667,8 @@ function load(i) {
   // 载入
   player.classList.remove('is-ready');
   player.classList.toggle('is-phone', !!p.phone);
+  canvas = p.phone ? CANVAS.phone : CANVAS.desktop;
+  fitPlayer();
   poster.src = p.poster;
   poster.alt = p.name + ' 界面';
   frame.src = 'about:blank';
@@ -551,23 +683,50 @@ function load(i) {
     // 等两帧，等应用自己画完首屏再撤遮罩
     requestAnimationFrame(() => requestAnimationFrame(() => {
       player.classList.add('is-ready');
+      hideMissing();
     }));
   };
 
   // 兜底：万一 load 事件因为跨文档没触发，5.5 秒后强制揭开
-  readyTimer = setTimeout(() => player.classList.add('is-ready'), 5500);
+  readyTimer = setTimeout(() => { player.classList.add('is-ready'); hideMissing(); }, 5500);
 
   renderSwitch();
   history.replaceState(null, '', '#' + p.key);
 }
 
+
+/* 如果目标页其实不存在（还没做出来），不要把 404 页面展示给访客，
+   直接留在 poster 上并标一行说明。同源可以读 contentDocument，读不到就跳过判断。 */
+function hideMissing() {
+  let bad = false;
+  try {
+    const d = frame.contentDocument;
+    if (d) {
+      const t = (d.title || '').trim();
+      const body = (d.body && d.body.textContent || '').slice(0, 200);
+      if (!t || /404|not found|页面不存在|Cannot GET/i.test(t + body)) bad = true;
+    }
+  } catch (e) { /* 跨文档读不到，按正常处理 */ }
+  if (bad) {
+    player.classList.remove('is-ready');
+    $('addr').textContent = '这一件正在装配中';
+    const live = document.querySelector('.stage__bar .live');
+    if (live) live.innerHTML = '<i style="animation:none;opacity:.5"></i>即将开放';
+  }
+}
+
 function goFullscreen() {
   if (document.fullscreenElement) {
     document.exitFullscreen();
-  } else if (player.requestFullscreen) {
-    player.requestFullscreen().catch(() => {});
+  } else if (stage.requestFullscreen) {
+    stage.requestFullscreen().catch(() => {});
   }
 }
+
+// 全屏切换后容器尺寸变了，必须重算缩放，否则画面停在旧比例
+document.addEventListener('fullscreenchange', () => {
+  requestAnimationFrame(fitPlayer);
+});
 
 $('fs').addEventListener('click', goFullscreen);
 $('fs2').addEventListener('click', goFullscreen);

@@ -1,0 +1,169 @@
+/* ============================================================
+   原型统一应用外壳
+   ------------------------------------------------------------
+   所有原型共用这一套骨架，保证「点开哪个都像同一个产品体系」，
+   也让 1440×810 固定画布下的布局不会各写各的。
+
+   用法：
+     <div class="app">
+       <aside class="app__side">…导航…</aside>
+       <div class="app__main">
+         <header class="app__bar">…标题/操作…</header>
+         <div class="app__body">…内容…</div>
+       </div>
+     </div>
+   ============================================================ */
+
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font:13px/1.62 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input,textarea,select{font:inherit;color:inherit}
+a{color:inherit;text-decoration:none}
+h1,h2,h3,h4,p,ul,ol{margin:0;padding:0}
+ul,ol{list-style:none}
+svg{display:block}
+
+/* ---------- 骨架 ---------- */
+.app{display:grid;grid-template-columns:216px minmax(0,1fr);min-height:100vh}
+.app__side{
+  background:var(--surface); border-right:1px solid var(--line);
+  display:flex; flex-direction:column; padding:18px 12px 14px;
+}
+.app__main{display:flex;flex-direction:column;min-width:0}
+.app__bar{
+  height:56px; flex:none; display:flex; align-items:center; gap:12px;
+  padding:0 22px; background:var(--surface);
+  border-bottom:1px solid var(--line);
+}
+.app__body{flex:1;overflow:auto;padding:20px 22px 28px}
+
+/* ---------- 品牌区 ---------- */
+.brand{display:flex;align-items:center;gap:10px;padding:0 8px 20px}
+.brand__mark{
+  width:28px;height:28px;border-radius:7px;flex:none;
+  background:linear-gradient(150deg,var(--accent),#0f3d92);
+  display:grid;place-items:center;color:#fff;font-weight:700;font-size:13px;
+}
+.brand b{font-size:14.5px;font-weight:700;letter-spacing:.2px}
+.brand small{display:block;font-size:9.5px;color:var(--dim);letter-spacing:.08em;margin-top:1px}
+
+/* ---------- 侧栏导航 ---------- */
+.nav{display:grid;gap:2px}
+.nav__label{
+  font-size:10px;color:var(--dim-2);letter-spacing:.1em;
+  padding:14px 8px 6px;text-transform:uppercase;
+}
+.nav button{
+  display:flex;align-items:center;gap:9px;width:100%;text-align:left;
+  padding:8px 9px;border-radius:var(--r-2);font-size:12.5px;color:var(--ink-2);
+  transition:background .16s var(--ease),color .16s var(--ease);
+}
+.nav button:hover{background:var(--surface-2)}
+.nav button[aria-current="true"]{background:var(--accent-soft);color:var(--accent-2);font-weight:700}
+.nav i{width:14px;height:14px;flex:none;opacity:.72}
+.nav button[aria-current="true"] i{opacity:1}
+.nav .cnt{margin-left:auto;font-size:10.5px;color:var(--dim-2);font-variant-numeric:tabular-nums}
+
+/* ---------- 顶部条 ---------- */
+.crumb{font-size:12px;color:var(--dim)}
+.crumb b{color:var(--ink);font-weight:600}
+.bar__sp{margin-left:auto}
+.tag{
+  display:inline-flex;align-items:center;gap:5px;
+  font-size:10.5px;padding:3px 8px;border-radius:99px;
+  background:var(--surface-2);color:var(--ink-2);border:1px solid var(--line);
+}
+.tag i{width:5px;height:5px;border-radius:50%;background:var(--ok);flex:none}
+.tag--warn{background:var(--warn-soft);border-color:transparent;color:var(--warn)}
+.tag--warn i{background:var(--warn)}
+.tag--accent{background:var(--accent-soft);border-color:transparent;color:var(--accent-2)}
+.tag--accent i{background:var(--accent)}
+
+/* ---------- 通用块 ---------- */
+.card{
+  background:var(--surface);border:1px solid var(--line);
+  border-radius:var(--r-3);padding:16px 18px;
+}
+.card__hd{
+  display:flex;align-items:center;gap:9px;
+  padding-bottom:11px;margin-bottom:13px;border-bottom:1px solid var(--line);
+}
+.card__hd h3{font-size:13px;font-weight:700}
+.card__hd .bar__sp{font-size:11px;color:var(--dim)}
+
+.hd{font-size:20px;font-weight:700;letter-spacing:-.01em;line-height:1.3}
+.sub{font-size:12.5px;color:var(--dim);line-height:1.7;margin-top:5px;max-width:76ch}
+
+/* ---------- 按钮 ---------- */
+.btn{
+  display:inline-flex;align-items:center;gap:6px;
+  height:31px;padding:0 13px;border-radius:var(--r-2);
+  border:1px solid var(--line-2);background:var(--surface);
+  font-size:12px;font-weight:600;color:var(--ink-2);
+  transition:background .16s var(--ease),border-color .16s var(--ease),color .16s var(--ease);
+}
+.btn:hover{background:var(--surface-2);border-color:var(--dim-2)}
+.btn--primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn--primary:hover{background:var(--accent-2);border-color:var(--accent-2)}
+.btn--ghost{border-color:transparent;background:transparent}
+.btn--ghost:hover{background:var(--surface-2)}
+.btn:disabled{opacity:.42;cursor:not-allowed}
+.btn:disabled:hover{background:var(--surface);border-color:var(--line-2)}
+
+/* ---------- 输入 ---------- */
+.field{
+  width:100%;height:33px;padding:0 10px;
+  background:var(--surface);border:1px solid var(--line-2);border-radius:var(--r-2);
+  font-size:12.5px;
+}
+.field:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+textarea.field{height:auto;padding:9px 10px;line-height:1.65;resize:vertical}
+label.lbl{display:block;font-size:11.5px;font-weight:600;color:var(--ink-2);margin-bottom:5px}
+label.lbl span{font-weight:400;color:var(--dim-2);margin-left:5px}
+
+/* ---------- 表格 ---------- */
+.tbl{width:100%;border-collapse:collapse;font-size:12px}
+.tbl th{
+  text-align:left;font-size:10.5px;font-weight:600;color:var(--dim);
+  letter-spacing:.04em;padding:0 10px 8px;border-bottom:1px solid var(--line);
+  white-space:nowrap;
+}
+.tbl td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl tr:last-child td{border-bottom:0}
+.tbl tbody tr{transition:background .14s var(--ease)}
+.tbl tbody tr:hover{background:var(--surface-2)}
+.tbl tbody tr[aria-selected="true"]{background:var(--accent-soft)}
+.tbl .mono{font-family:"SF Mono",Consolas,monospace;font-size:11px;color:var(--dim)}
+
+/* ---------- 状态点 ---------- */
+.dot{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;white-space:nowrap}
+.dot::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--dim-2);flex:none}
+.dot--ok::before{background:var(--ok)}
+.dot--warn::before{background:var(--warn)}
+.dot--err::before{background:var(--err)}
+.dot--run::before{background:var(--accent)}
+
+/* ---------- 空态与提示 ---------- */
+.note{
+  font-size:11.5px;line-height:1.7;color:var(--dim);
+  background:var(--surface-2);border-left:2px solid var(--line-2);
+  padding:8px 11px;border-radius:0 var(--r-1) var(--r-1) 0;
+}
+.note b{color:var(--ink-2)}
+
+/* ---------- 滚动条 ---------- */
+.app__body::-webkit-scrollbar,.scroll::-webkit-scrollbar{width:9px;height:9px}
+.app__body::-webkit-scrollbar-thumb,.scroll::-webkit-scrollbar-thumb{
+  background:var(--line-2);border-radius:9px;border:2px solid var(--bg);
+}
+.app__body::-webkit-scrollbar-track,.scroll::-webkit-scrollbar-track{background:transparent}
+
+/* ---------- 减少动效 ---------- */
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;transition-duration:.001ms!important}
+}
