@@ -17,7 +17,7 @@
 .stats{display:grid;grid-template-columns:1.25fr repeat(4,1fr);gap:9px}
 .stat{
   background:var(--surface);border:1px solid var(--line);border-radius:var(--r-2);
-  padding:9px 12px;text-align:left;
+  padding:8px 11px;text-align:left;
 }
 .stat--main{background:var(--accent-soft);border-color:transparent}
 .stat__k{font-size:10.5px;color:var(--dim);letter-spacing:.02em;white-space:nowrap}
@@ -28,7 +28,7 @@
 .stat__n{font-size:10px;color:var(--dim-2);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* ---------- 工具条 ---------- */
-.tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:13px 0 12px}
+.tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 9px}
 .tools__lb{font-size:10.5px;color:var(--dim);letter-spacing:.03em}
 .seg{display:inline-flex;background:var(--sunken);border-radius:var(--r-2);padding:2px;gap:2px}
 .seg button{
@@ -51,17 +51,20 @@
 .chip[aria-pressed="true"] b{color:rgba(255,255,255,.78)}
 
 /* ---------- 看板 ---------- */
-.board{display:grid;grid-template-columns:minmax(0,1fr) 306px;gap:14px;align-items:start}
-.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:9px;align-items:start}
-.col{min-width:0}
-.col__hd{display:flex;align-items:center;gap:6px;margin:0 0 6px;padding-bottom:5px;border-bottom:1px solid var(--line)}
-.col__hd h3{font-size:11px;font-weight:700;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.col__hd span{font-size:10px;color:var(--dim);font-variant-numeric:tabular-nums;margin-left:auto;flex:none}
+.board{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;align-items:start}
+.legend{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:9px;font-size:10.5px;color:var(--dim)}
+.legend b{font-size:10.5px;font-weight:600;color:var(--ink-2);letter-spacing:.02em}
+.legend__i{
+  display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border-radius:99px;
+  background:var(--surface);border:1px solid var(--line);color:var(--ink-2);
+}
+.legend__i em{font-style:normal;color:var(--dim);font-variant-numeric:tabular-nums}
+.grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;max-height:452px;overflow-y:auto;padding-right:3px}
 
 .sk{
   display:block;width:100%;
   background:var(--surface);border:1px solid var(--line);border-radius:var(--r-2);
-  padding:8px 9px;margin-bottom:6px;text-align:left;
+  padding:8px 9px;text-align:left;
   transition:border-color .16s var(--ease),box-shadow .16s var(--ease);
 }
 .sk:hover{border-color:var(--line-2);box-shadow:var(--shadow-1)}
@@ -70,14 +73,14 @@
 .sk__t{font-size:11.5px;font-weight:700;letter-spacing:-.005em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sk__hd .dot{font-size:9.5px;flex:none}
 .sk__u{
-  font-size:10.5px;color:var(--dim);line-height:1.45;margin-bottom:5px;
-  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;height:30px;
+  font-size:10px;color:var(--dim);line-height:1.45;margin-bottom:5px;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;height:29px;
 }
-.sk__io{display:grid;gap:1px;font-size:10px;line-height:1.45;color:var(--ink-2)}
+.sk__io{display:grid;gap:1px;font-size:9.5px;line-height:1.42;color:var(--ink-2)}
 .sk__io i{font-style:normal;color:var(--dim-2);margin-right:3px}
 .sk__io div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sk__ft{
-  display:flex;align-items:center;gap:5px;margin-top:6px;padding-top:5px;
+  display:flex;align-items:center;gap:5px;margin-top:5px;padding-top:5px;
   border-top:1px solid var(--line);font-size:9.5px;color:var(--dim);
 }
 .sk__src{padding:1px 5px;border-radius:99px;background:var(--surface-2);border:1px solid var(--line);white-space:nowrap}
@@ -155,12 +158,11 @@
       <!-- ================= 视图 1：看板 ================= -->
       <section data-view="board">
         <h1 class="hd">只登记能调用的，装来的不算自研</h1>
-        <p class="sub">
-          同一个能力攒出三个副本的时候，交接的人不知道该调哪个——最后每个都试一遍，谁也不敢删。
-          所以登记口径只有一句：能被调用、能说清来源的才进表；重复的先合并，装来的一律标出来。
+        <p class="sub" style="max-width:104ch">
+          同一个能力攒出三个副本时，交接的人不知道该调哪个。登记口径只有一句：能调用、说得清来源的才进表。
         </p>
 
-        <div class="sec-h" style="margin-top:14px"><h2>总览</h2><div class="ln"></div><span>查准率与条目总量待补</span></div>
+        <div class="sec-h" style="margin-top:11px"><h2>总览</h2><div class="ln"></div><span>条目总量与查准率待补</span></div>
         <div class="stats" id="stats"></div>
 
         <div class="tools">
@@ -180,13 +182,16 @@
         </div>
 
         <div class="board">
-          <div id="groups"></div>
+          <div>
+            <div class="legend" id="legend"></div>
+            <div class="grid" id="groups"></div>
+          </div>
           <aside class="det">
             <div class="card" id="detail" style="padding:14px 15px"></div>
           </aside>
         </div>
 
-        <div class="note" style="margin-top:12px">
+        <div class="note" style="margin-top:9px">
           <b>示例数据，实际条目以内部注册表为准。</b>本页只演示登记结构与判读方式，条目数量不代表真实规模；
           「条目总数」与「查准率」尚无实测口径，因此留作待补，不用估算值充数。
         </div>
@@ -355,37 +360,39 @@ function renderBoard(){
     renderDetail();
     return;
   }
-  const groups = new Map();
-  list.forEach(s=>{
-    const k = groupKey(s);
-    if(!groups.has(k)) groups.set(k, []);
-    groups.get(k).push(s);
-  });
-  /* 选中项被筛掉时，落到当前列表第一条，避免右侧详情与列表不一致 */
+  /* 选中项被筛掉时落到当前列表第一条，避免右侧详情与列表不一致 */
   if(!list.includes(SKILLS[curSk])) curSk = SKILLS.indexOf(list[0]);
-  const label = groupBy==='use' ? '用途' : groupBy==='src' ? '来源' : '负责的 AI';
-  $('#groups').innerHTML = `<div class="cols">${[...groups.entries()].map(([k, arr])=>`
-    <div class="col">
-      <div class="col__hd"><h3 title="${k}">${k}</h3><span>${arr.length}</span></div>
-      ${arr.map(s=>{
-        const i = SKILLS.indexOf(s);
-        return `<button class="sk" data-i="${i}" aria-current="${i===curSk}">
-          <div class="sk__hd">
-            <span class="sk__t" title="${s.n}">${s.n}</span>
-            ${s.abn?`<span class="dot ${s.abn==='失效'?'dot--err':s.abn==='重复'?'dot--warn':'dot--run'}">${s.abn}</span>`:''}
-          </div>
-          <div class="sk__u">${s.use}</div>
-          <div class="sk__io">
-            <div><i>入</i>${s.in}</div>
-            <div><i>出</i>${s.out}</div>
-          </div>
-          <div class="sk__ft">
-            <span class="sk__src ${srcCls(s.src)}">${s.src}</span>
-            <span class="sk__ai">${s.ai}</span>
-          </div>
-        </button>`;
-      }).join('')}
-    </div>`).join('')}</div>`;
+
+  /* 按当前分组键排序，同组相邻，用顶部图例表达分组而不是分列堆叠 */
+  const ordered = [...list].sort((a,b)=>{
+    const ka = groupKey(a), kb = groupKey(b);
+    if(ka!==kb) return ka.localeCompare(kb,'zh-CN');
+    return SKILLS.indexOf(a)-SKILLS.indexOf(b);
+  });
+  const counts = new Map();
+  ordered.forEach(s=>{ const k = groupKey(s); counts.set(k,(counts.get(k)||0)+1); });
+  const gl = groupBy==='use' ? '用途' : groupBy==='src' ? '来源' : '负责的 AI';
+  $('#legend').innerHTML = `<b>按${gl}分组</b>` + [...counts.entries()]
+    .map(([k,v])=>`<span class="legend__i">${k}<em>${v}</em></span>`).join('');
+
+  $('#groups').innerHTML = ordered.map(s=>{
+    const i = SKILLS.indexOf(s);
+    return `<button class="sk" data-i="${i}" aria-current="${i===curSk}">
+      <div class="sk__hd">
+        <span class="sk__t" title="${s.n}">${s.n}</span>
+        ${s.abn?`<span class="dot ${s.abn==='失效'?'dot--err':s.abn==='重复'?'dot--warn':'dot--run'}">${s.abn}</span>`:''}
+      </div>
+      <div class="sk__u">${s.use}</div>
+      <div class="sk__io">
+        <div><i>入</i>${s.in}</div>
+        <div><i>出</i>${s.out}</div>
+      </div>
+      <div class="sk__ft">
+        <span class="sk__src ${srcCls(s.src)}">${s.src}</span>
+        <span class="sk__ai">${s.ai}</span>
+      </div>
+    </button>`;
+  }).join('');
   $$('#groups .sk').forEach(b=>b.onclick=()=>{ curSk = +b.dataset.i; renderBoard(); renderDetail(); });
 }
 
